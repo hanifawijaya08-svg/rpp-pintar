@@ -1,0 +1,443 @@
+/* Halaman guru: beranda, buat, asisten, editor, pratinjau, sinta, template, profil, kritik. */
+'use strict';
+var STATUS_BADGE = { 'Draf': '', 'Selesai': 'sukses' };
+function opsi(daftar, pilih) { return daftar.map(function (x) { return '<option' + (x === pilih ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+function muatTpl() { return S.tpl ? Promise.resolve(S.tpl) : API.panggil('tpl.daftar').then(function (t) { return (S.tpl = t); }); }
+function segarDok() { return API.panggil('dok.daftar').then(function (d) { S.dok = d; App.simpanBoot(); return d; }); }
+function kepala(judul, sub, kanan) { return '<div class="kepala-hal"><div><h1>' + judul + '</h1><p class="redup">' + sub + '</p></div><div class="baris">' + (kanan || '') + '</div></div>'; }
+
+/* ---------- Beranda ---------- */
+H.beranda = { render: function (el) {
+  el.innerHTML = kepala('Beranda', 'Kelola dokumen RPP dan Modul Ajar Anda.', '<a class="tombol utama" href="#/asisten">Susun dengan Asisten RPP</a><a class="tombol" href="#/buat">Buat dari Formulir</a>') +
+    '<div class="kartu"><div class="saring"><div><label>Pencarian</label><input id="cari" placeholder="Cari judul dokumen…"></div><div><label>Jenis</label><select id="f-jenis"><option value="">Semua Jenis</option>' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar', 'Artikel SINTA']) +
+    '</select></div><div><label>Kurikulum</label><select id="f-kur"><option value="">Semua Kurikulum</option>' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah', 'APA 7']) + '</select></div><div><label>Status</label><select id="f-status"><option value="">Semua Status</option>' + opsi(['Draf', 'Selesai']) + '</select></div></div></div>' +
+    '<div id="daftar"><p class="redup">Memuat…</p></div><div class="baris kanan"><button class="tombol mini" id="b-csv">Unduh daftar (CSV)</button></div>';
+  var saring = function () {
+    var q = $('#cari', el).value.toLowerCase(), j = $('#f-jenis', el).value, k = $('#f-kur', el).value, s = $('#f-status', el).value;
+    return (S.dok || []).filter(function (d) { return (!q || d.judul.toLowerCase().indexOf(q) >= 0) && (!j || d.jenis === j) && (!k || d.kurikulum === k) && (!s || d.status === s); });
+  };
+  var gambar = function () {
+    if (!$('#daftar', el) || !S.dok) return;
+    var r = saring();
+    $('#daftar', el).innerHTML = r.length ? '<div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th>Judul</th><th>Jenis</th><th>Kurikulum</th><th>Status</th><th>Diubah</th><th>Aksi</th></tr></thead><tbody>' +
+      r.map(function (d) { return '<tr data-id="' + esc(d.id) + '"><td><strong>' + esc(d.judul) + '</strong></td><td>' + esc(d.jenis) + '</td><td><span class="badge">' + esc(d.kurikulum) + '</span></td><td><span class="badge ' + (STATUS_BADGE[d.status] || '') + '">' + esc(d.status) + '</span></td><td>' + tgl(d.diubah) +
+        '</td><td><div class="baris"><a class="tombol mini aksen" href="#/editor/' + esc(d.id) + '">Buka</a><button class="tombol mini" data-a="dup">Duplikat</button><button class="tombol mini bahaya" data-a="hapus">Hapus</button></div></td></tr>'; }).join('') + '</tbody></table></div>'
+      : '<div class="kosong">' + (S.dok.length ? 'Tidak ada dokumen yang cocok.' : 'Belum ada dokumen. Mulai dengan Asisten RPP atau Buat dari Formulir.') + '</div>';
+  };
+  $$('.saring input,.saring select', el).forEach(function (x) { x.oninput = gambar; });
+  $('#daftar', el).onclick = function (e) {
+    var b = e.target.closest('[data-a]'); if (!b) return; var id = b.closest('tr').dataset.id;
+    if (b.dataset.a === 'dup') aksi(b, function () { return API.panggil('dok.duplikat', { id: id }).then(function (r) { S.dok = r.dokumen; App.simpanBoot(); gambar(); toast('Dokumen diduplikat.', 'sukses'); }); });
+    else tanya('Hapus dokumen ini beserta riwayatnya? Tidak dapat dibatalkan.', 'Hapus').then(function (ya) { if (ya) aksi(b, function () { return API.panggil('dok.hapus', { id: id }).then(function (d) { S.dok = d; App.simpanBoot(); gambar(); }); }); });
+  };
+  $('#b-csv', el).onclick = function () {
+    var sel = function (v) { v = String(v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var baris = [['Judul', 'Jenis', 'Kurikulum', 'Status', 'Diubah']].concat(saring().map(function (d) { return [d.judul, d.jenis, d.kurikulum, d.status, tgl(d.diubah)]; }));
+    unduhBlob(new Blob(['\ufeff' + baris.map(function (r) { return r.map(sel).join(','); }).join('\r\n')], { type: 'text/csv' }), 'daftar_dokumen.csv');
+  };
+  gambar(); if (!S.dok || S.dok.length === 0) segarDok().then(gambar).catch(function (e) { toast(e.message, 'error'); });
+} };
+function unduhBlob(blob, nama) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }
+
+/* ---------- Susun draf (dipakai asisten, formulir, SINTA) ---------- */
+function susunDraf(mulai, wadah) {
+  var kotak = document.createElement('div'); kotak.className = 'kartu progres';
+  kotak.innerHTML = logo('lompat') + '<div style="flex:1"><div id="p-teks">Menyiapkan draf…</div><div class="batang" style="margin-top:8px"><i style="width:4%"></i></div></div>';
+  wadah.appendChild(kotak); kotak.scrollIntoView({ block: 'center' });
+  return API.panggil('draf.mulai', mulai).then(function (m) {
+    if (m.jatah) S.jatah = m.jatah;
+    var i = 0, lanjut = function () {
+      if (i >= m.kelompok) return m.id;
+      $('#p-teks', kotak).textContent = 'Menyusun draf… (kelompok bagian ' + (i + 1) + ' dari ' + m.kelompok + ')';
+      return API.panggil('draf.bagian', { id: m.id }).then(function (r) { if (r.jatah) S.jatah = r.jatah; i++; $('.batang i', kotak).style.width = (i / m.kelompok * 100) + '%'; return r.sisa ? lanjut() : m.id; });
+    };
+    return Promise.resolve(lanjut()).then(function (id) { S.dok = null; location.hash = '#/editor/' + id; });
+  }).finally(function () { kotak.remove(); });
+}
+
+/* ---------- Buat dari formulir ---------- */
+H.buat = { render: function (el) {
+  el.innerHTML = kepala('Buat Dokumen', 'Pilih kurikulum dan template, lalu isi data dasar.') + '<div class="kartu"><p class="redup">Memuat template…</p></div>';
+  muatTpl().then(function (tpl) {
+    var me = S.me;
+    el.lastChild.innerHTML = '<form id="f-buat"><div class="grid2"><div class="medan"><label>Jenis</label><select id="j">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar']) + '</select></div>' +
+      '<div class="medan"><label>Kurikulum</label><select id="k">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah']) + '</select></div></div><div class="medan"><label>Template</label><select name="templateId" id="t" required></select></div>' +
+      '<div class="grid2"><div class="medan"><label>Mata pelajaran</label><input name="mapel" value="' + esc(me.mapel) + '" required></div><div class="medan"><label>Materi pokok</label><input name="materi" required></div>' +
+      '<div class="medan"><label>Jenjang</label><select name="jenjang">' + opsi(['SD', 'SMP', 'SMA', 'SMK'], me.jenjang) + '</select></div><div class="medan"><label>Kelas</label><input name="kelas" value="' + esc(me.kelas) + '"></div>' +
+      '<div class="medan"><label>Fase</label><input name="fase" value="' + esc(me.fase) + '"></div><div class="medan"><label>Jumlah JP</label><input name="jp" type="number" min="1" max="20" value="2"></div>' +
+      '<div class="medan"><label>Menit per JP (kosong = standar jenjang)</label><input name="menitJp" type="number" min="20" max="60"></div><div class="medan"><label>Tahun ajaran</label><input name="tahunAjaran" placeholder="2026/2027"></div></div>' +
+      '<div class="medan"><label>Capaian pembelajaran / KI-KD (tempel dari dokumen resmi)</label><textarea name="capaian"></textarea></div><div class="medan"><label>Tujuan pembelajaran (opsional)</label><textarea name="tujuan"></textarea></div>' +
+      '<div class="kotak">Perhatikan kondisi anak didik, prasarana yang benar-benar tersedia, dan bahasa yang mudah dimengerti sesuai jenjang.</div>' +
+      '<div class="grid2"><div class="medan"><label>Kondisi anak didik (tanpa nama siswa)</label><textarea name="kondisi"></textarea></div><div class="medan"><label>Prasarana</label><textarea name="prasarana"></textarea></div></div>' +
+      '<div class="baris kanan"><button class="tombol" value="kosong">Buat kosong</button><button class="tombol utama" value="ai">Buat dan susun dengan AI</button></div></form><div id="progres"></div>';
+    var isiTpl = function () {
+      var r = tpl.filter(function (t) { return t.jenis === $('#j', el).value && t.kurikulum === $('#k', el).value; });
+      $('#t', el).innerHTML = r.length ? r.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nama) + '</option>'; }).join('') : '<option value="">Tidak ada template yang cocok</option>';
+    };
+    $('#j', el).onchange = $('#k', el).onchange = isiTpl; isiTpl();
+    $('#f-buat', el).onsubmit = function (e) {
+      e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)), b = e.submitter;
+      d.sekolah = me.sekolah; d.guru = me.nama;
+      aksi(b, function () {
+        return API.panggil('dok.buat', { templateId: d.templateId, data: d }).then(function (r) {
+          S.dok = null;
+          if (b.value === 'ai') return susunDraf({ id: r.id }, $('#progres', el)).catch(function (er) { location.hash = '#/editor/' + r.id; throw er; });
+          location.hash = '#/editor/' + r.id;
+        });
+      });
+    };
+  }).catch(function (e) { toast(e.message, 'error'); });
+} };
+
+/* ---------- Asisten RPP ---------- */
+var CONTOH = [
+  ['Modul Ajar', 'Buatkan Modul Ajar Kurikulum Merdeka Matematika Kelas 4 SD materi Pecahan Senilai, 2 JP. Kondisi kelas: 28 siswa, kemampuan beragam. Tanpa proyektor.'],
+  ['RPP 1 Lembar', 'Buatkan RPP 1 lembar Bahasa Indonesia Kelas 7 SMP materi Teks Deskripsi, 2 JP.'],
+  ['RPP K13', 'Buatkan RPP K13 IPA Kelas 8 SMP materi Sistem Pencernaan, 3 JP.'],
+  ['Ubah RPP', 'Saya ingin mengubah durasi menjadi 3 JP dan memakai metode diskusi kelompok.'],
+  ['Audit RPP', 'Tolong audit RPP berikut, cek keselarasan tujuan, kegiatan, dan asesmen:\n\n(tempel RPP di sini)']
+];
+function kartuRencana(r, tombol, dokId) {
+  var b = [['Format', r.format], ['Kurikulum', r.kurikulum], ['Template', r.templateNama], ['JP dan total menit', r.data.jp + ' JP (' + r.total + ' menit)'],
+    ['Pendahuluan / Inti / Penutup', r.menit.pendahuluan + ' / ' + r.menit.inti + ' / ' + r.menit.penutup + ' menit'], ['Kondisi kelas', [r.data.kondisi, r.data.prasarana].filter(Boolean).join('; ') || 'Belum disebut'],
+    ['Asumsi', r.asumsi.join(' ') || '-'], ['Isian yang belum ada', r.isian.join(', ') || '-']];
+  return '<div class="rencana"><h3>Ringkasan Rencana</h3><dl>' + b.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
+    '<div class="kotak"><strong>Rekomendasi Pendampingan</strong><ul>' + r.rekomendasi.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+    (dokId ? '<a class="tombol" href="#/editor/' + esc(dokId) + '">Buka draf</a>' : tombol ? '<div class="baris"><button class="tombol utama" data-a="setuju">Setuju, Susun Draf</button><button class="tombol" data-a="ubah">Ubah Rencana</button></div>' : '') + '</div>';
+}
+H.asisten = { sesi: null, render: function (el) {
+  el.innerHTML = '<div class="obrolan"><div class="baris antara"><h1>Asisten RPP</h1><span class="badge biru" id="sisa"></span></div><div class="baris"><span class="redup kecil">Contoh instruksi:</span>' +
+    CONTOH.map(function (c, i) { return '<button class="chip" data-c="' + i + '">' + c[0] + '</button>'; }).join('') + '<button class="chip" data-baru>+ Percakapan baru</button></div><div id="pesan" style="display:flex;flex-direction:column;gap:12px"></div></div>' +
+    '<div class="kirim-bawah"><form id="f-chat"><textarea id="teks" placeholder="Tulis instruksi: mapel, kelas, materi, JP, kondisi kelas…" maxlength="12000"></textarea><button class="tombol utama">Kirim</button></form></div>';
+  var pesan = [], self = this;
+  var gambar = function () {
+    if (S.jatah) $('#sisa', el).textContent = 'Sisa jatah AI bersama: ' + S.jatah.sisa + ' / ' + S.jatah.batas;
+    var akhir = -1; pesan.forEach(function (p, i) { if (p.rencana) akhir = i; });
+    $('#pesan', el).innerHTML = pesan.length ? pesan.map(function (p, i) {
+      return '<div class="gelembung ' + (p.pengirim === 'guru' ? 'guru' : '') + '"><div class="kecil redup">' + (p.pengirim === 'guru' ? 'Anda' : 'Asisten RPP') + '</div>' + esc(p.pesan) + (p.rencana ? kartuRencana(p.rencana, i === akhir, p.dokumenId) : '') + '</div>';
+    }).join('') : '<div class="gelembung">Halo. Tuliskan RPP atau Modul Ajar yang Anda perlukan. Sebutkan juga kondisi anak didik dan prasarana di kelas, tanpa nama siswa. Draf baru saya susun setelah Anda menyetujui rencananya.</div>';
+  };
+  gambar();
+  API.panggil('agen.riwayat', { sesi: this.sesi }).then(function (h) { self.sesi = h.sesi; pesan = h.pesan; gambar(); }).catch(function (e) { toast(e.message, 'error'); });
+  el.onclick = function (e) {
+    var c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]');
+    if (c) { $('#teks', el).value = CONTOH[c.dataset.c][1]; $('#teks', el).focus(); }
+    if (e.target.closest('[data-baru]')) { self.sesi = 'baru'; pesan = []; gambar(); }
+    if (a && a.dataset.a === 'ubah') { $('#teks', el).value = 'Ubah rencana: '; $('#teks', el).focus(); }
+    if (a && a.dataset.a === 'setuju') aksi(a, function () { return susunDraf({ sesi: self.sesi }, $('#pesan', el)); });
+  };
+  $('#f-chat', el).onsubmit = function (e) {
+    e.preventDefault(); var t = $('#teks', el).value.trim(); if (!t) return;
+    aksi(e.submitter, function () {
+      pesan.push({ pengirim: 'guru', pesan: t }, { pengirim: 'asisten', pesan: 'Sedang membaca instruksi Anda…' }); gambar(); $('#teks', el).value = '';
+      return API.panggil('agen.kirim', { sesi: self.sesi, pesan: t }).then(function (h) { self.sesi = h.sesi; pesan = h.pesan; S.jatah = h.jatah; gambar(); window.scrollTo(0, document.body.scrollHeight); })
+        .catch(function (er) { pesan.splice(-2); gambar(); $('#teks', el).value = t; throw er; });
+    });
+  };
+} };
+
+/* ---------- Editor ---------- */
+H.editor = { keluar: null, render: function (el, id) {
+  el.innerHTML = '<p class="redup">Memuat dokumen…</p>';
+  var dok, aktif = 0, kotor = {}, timer, tab = 'periksa', temuanAi = [], antre = Promise.resolve(), self = this;
+  var cadangan = 'rpp_draf_' + id;
+  function status(t, k) { var s = $('#st', el); if (s) { s.textContent = t; s.className = 'badge ' + (k || ''); } }
+  function ubahIsi() {
+    var x = dok.isi[aktif]; x.konten = $('#konten', el).innerHTML; kotor[x.id] = x.konten; dok.status = 'Draf'; $('#ditinjau', el).checked = false; aturPratinjau();
+    status('Belum tersimpan', 'awas');
+    if (!Demo) try { localStorage.setItem(cadangan, JSON.stringify({ t: Date.now(), isi: kotor })); } catch (e) { }
+    clearTimeout(timer); timer = setTimeout(function () { simpan().catch(function (e) { toast(e.message, 'error'); }); }, 2500);
+  }
+  function simpan() {
+    clearTimeout(timer);
+    antre = antre.catch(function () { }).then(function () {
+      var kirim = Object.keys(kotor).map(function (k) { return { id: k, konten: kotor[k] }; });
+      if (!kirim.length) return;
+      status('Menyimpan…'); var salinan = kotor; kotor = {};
+      return API.panggil('dok.simpan', { id: id, isi: kirim }).then(function (r) {
+        dok.periksa = r.periksa; S.dok = null;
+        if (!Object.keys(kotor).length) { status('Tersimpan', 'sukses'); localStorage.removeItem(cadangan); }
+        panel(); aturPratinjau();
+      }, function (e) { Object.keys(salinan).forEach(function (k) { if (!(k in kotor)) kotor[k] = salinan[k]; }); status('Belum tersimpan', 'bahaya'); throw e; });
+    });
+    return antre;
+  }
+  function errorAda() { return dok.periksa.some(function (p) { return p.tingkat === 'error'; }); }
+  function aturPratinjau() {
+    var b = $('#b-pratinjau', el), e = errorAda(); b.disabled = e || !$('#ditinjau', el).checked;
+    $('#ket', el).textContent = e ? 'Masih ada error.' : $('#ditinjau', el).checked ? '' : 'Centang setelah meninjau.';
+  }
+  function tampilBagian() {
+    var x = dok.isi[aktif];
+    $('#judul-bagian', el).textContent = (aktif + 1) + '. ' + x.bagian;
+    $('#konten', el).innerHTML = bersih(x.konten);
+    $$('.daftar-bagian button', el).forEach(function (b, i) { b.classList.toggle('aktif', i === aktif); });
+  }
+  function panel() {
+    var p = $('#panel', el); if (!p) return;
+    $$('#tab-panel button', el).forEach(function (b) { b.classList.toggle('aktif', b.dataset.t === tab); });
+    if (tab === 'periksa') p.innerHTML = (dok.periksa.length ? dok.periksa.map(function (t) {
+      return '<div class="temuan ' + t.tingkat + '"><strong>' + (t.tingkat === 'error' ? 'Error' : t.tingkat === 'peringatan' ? 'Peringatan' : 'Saran') + '</strong><div>' + esc(t.pesan) + '</div>' +
+        (t.tingkat === 'peringatan' ? '<input placeholder="Alasan mengabaikan…" maxlength="500"><button class="tombol mini" data-abaikan="' + esc(t.kode) + '">Abaikan</button>' : '') + '</div>';
+    }).join('') : '<div class="kotak">Tidak ada temuan dari pemeriksaan aturan.</div>') +
+      temuanAi.map(function (t) { return '<div class="temuan ' + t.tingkat + '"><strong>Penilaian AI (bisa keliru)</strong><div>' + esc(t.pesan) + '</div></div>'; }).join('') +
+      '<button class="tombol mini lebar" id="b-periksa-ai">Periksa dengan AI</button>';
+    else if (tab === 'isian') {
+      var n = {}; dok.isi.forEach(function (x) { (polos(x.konten).match(/\[[^\]]{3,120}\]/g) || []).forEach(function (m) { n[m] = x.bagian; }); });
+      p.innerHTML = Object.keys(n).length ? Object.keys(n).map(function (k) { return '<div class="temuan peringatan"><strong>' + esc(k) + '</strong><div class="kecil redup">di ' + esc(n[k]) + '</div></div>'; }).join('') : '<div class="kotak">Tidak ada isian yang tertinggal.</div>';
+    } else if (tab === 'asumsi') p.innerHTML = '<div class="temuan"><strong>Catatan asumsi dan verifikasi</strong><ul style="padding-left:18px">' + (dok.data.asumsi || []).concat(['Cocokkan CP/KD dengan dokumen resmi sekolah.']).map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>' +
+      (dok.data.rekomendasi ? '<div class="kotak"><strong>Rekomendasi Pendampingan</strong><ul style="padding-left:18px">' + dok.data.rekomendasi.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join('') + '</ul></div>' : '');
+    else p.innerHTML = '<label>Minta perubahan ke Asisten</label><textarea id="perintah" maxlength="1500" placeholder="Contoh: ubah metode menjadi diskusi kelompok"></textarea><button class="tombol utama mini lebar" id="b-ubah" style="margin-top:8px">Kirim</button><p class="kecil redup" style="margin-top:8px">Hasilnya ditampilkan dulu untuk Anda terima atau tolak. Dihitung satu tindakan AI.</p>';
+  }
+  function banding(judul, usul, catatan) {
+    var m = modal('<h2>' + esc(judul) + '</h2>' + (catatan ? '<p class="kotak">' + esc(catatan) + '</p>' : '') + usul.map(function (u) {
+      var lama = dok.isi.filter(function (x) { return x.id === u.id; })[0];
+      return '<h3>' + esc(lama.bagian) + '</h3><div class="grid2"><div><div class="kecil redup">Semula</div><div class="temuan konten">' + bersih(lama.konten) + '</div></div><div><div class="kecil redup">Usulan</div><div class="temuan konten">' + bersih(u.html) + '</div></div></div>';
+    }).join('') + '<div class="baris kanan"><button class="tombol" data-tutup>Tolak</button><button class="tombol utama" id="b-terima">Terima</button></div>', { besar: true, kunci: true });
+    $('#b-terima', m.el).onclick = function () {
+      usul.forEach(function (u) { dok.isi.forEach(function (x) { if (x.id === u.id) { x.konten = u.html; kotor[x.id] = u.html; } }); });
+      m.tutup(); tampilBagian(); dok.status = 'Draf'; $('#ditinjau', el).checked = false; aturPratinjau();
+      simpan().catch(function (e) { toast(e.message, 'error'); });
+    };
+  }
+  function gambar() {
+    el.innerHTML = '<div class="kepala-hal"><div class="baris"><input id="judul" value="' + esc(dok.judul) + '" maxlength="160" style="width:min(460px,80vw);font-weight:700"><span id="st" class="badge sukses">Tersimpan</span></div>' +
+      '<div class="baris"><button class="tombol mini" id="b-versi">Simpan versi</button><button class="tombol mini" id="b-halus">Haluskan Bahasa</button><button class="tombol mini" id="b-riwayat">Riwayat Versi</button>' +
+      '<label style="margin:0"><input type="checkbox" id="ditinjau"> Sudah saya tinjau</label><button class="tombol utama" id="b-pratinjau" disabled>Pratinjau</button><span class="kecil redup" id="ket"></span></div></div>' +
+      '<div class="editor"><aside class="daftar-bagian">' + dok.isi.map(function (x, i) { return '<button data-i="' + i + '">' + (i + 1) + '. ' + esc(x.bagian) + '</button>'; }).join('') + '</aside>' +
+      '<section><div class="alat"><button data-f="judul" title="Judul">H</button><button data-f="bold" title="Tebal">B</button><button data-f="italic" title="Miring"><i>I</i></button><button data-f="insertUnorderedList" title="Daftar">•</button><button data-f="tabel" title="Tabel">▦</button></div>' +
+      '<div class="kertas"><h2 id="judul-bagian" style="margin-bottom:12px"></h2><div class="konten" id="konten" contenteditable="true" role="textbox" aria-multiline="true"></div></div></section>' +
+      '<aside><div class="tab" id="tab-panel"><button data-t="periksa">Pemeriksaan</button><button data-t="isian">Daftar Isian</button><button data-t="asumsi">Catatan</button><button data-t="asisten">Asisten</button></div><div id="panel"></div></aside></div>';
+    tampilBagian(); panel(); aturPratinjau();
+    $('#konten', el).oninput = ubahIsi;
+    $('#konten', el).onpaste = function (e) { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); };
+    $('.daftar-bagian', el).onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) { aktif = +b.dataset.i; tampilBagian(); } };
+    $('.alat', el).onmousedown = function (e) { e.preventDefault(); };
+    $('.alat', el).onclick = function (e) {
+      var b = e.target.closest('[data-f]'); if (!b) return; $('#konten', el).focus();
+      if (b.dataset.f === 'tabel') document.execCommand('insertHTML', false, '<table><tr><th>Judul</th><th>Judul</th></tr><tr><td> </td><td> </td></tr></table><p><br></p>');
+      else if (b.dataset.f === 'judul') document.execCommand('formatBlock', false, 'h3');
+      else document.execCommand(b.dataset.f); ubahIsi();
+    };
+    $('#judul', el).onchange = function () { dok.judul = this.value; aksi(null, function () { return API.panggil('dok.simpan', { id: id, judul: dok.judul, isi: [] }).then(function () { S.dok = null; $('#ditinjau', el).checked = false; aturPratinjau(); }); }); };
+    $('#ditinjau', el).onchange = aturPratinjau;
+    $('#tab-panel', el).onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; panel(); } };
+    $('#panel', el).onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.abaikan) aksi(b, function () { return simpan().then(function () { return API.panggil('dok.abaikan', { id: id, kode: b.dataset.abaikan, alasan: b.previousElementSibling.value }); }).then(function (p) { dok.periksa = p; panel(); }); });
+      if (b.id === 'b-periksa-ai') aksi(b, function () { b.textContent = 'Memeriksa…'; return simpan().then(function () { return API.panggil('ai.periksa', { id: id }); }).then(function (r) { temuanAi = r.temuan; S.jatah = r.jatah; if (!temuanAi.length) toast('AI tidak menemukan masalah.'); }).finally(panel); });
+      if (b.id === 'b-ubah') { var t = $('#perintah', el).value; aksi(b, function () { b.textContent = 'Menyusun usulan…'; return simpan().then(function () { return API.panggil('ai.ubah', { id: id, perintah: t }); }).then(function (r) { S.jatah = r.jatah; if (r.usul.length) banding('Usulan perubahan', r.usul, r.catatan); else toast('Tidak ada bagian yang diubah.'); }).finally(function () { b.textContent = 'Kirim'; }); }); }
+    };
+    $('#b-halus', el).onclick = function () {
+      var b = this, x = dok.isi[aktif];
+      aksi(b, function () { b.textContent = 'Menghaluskan…'; return simpan().then(function () { return API.panggil('ai.halus', { id: id, bagianId: x.id }); }).then(function (r) { S.jatah = r.jatah; banding('Haluskan Bahasa', [{ id: x.id, html: r.html }]); }).finally(function () { b.textContent = 'Haluskan Bahasa'; }); });
+    };
+    $('#b-versi', el).onclick = function () { aksi(this, function () { return simpan().then(function () { return API.panggil('dok.versi', { id: id }); }).then(function () { toast('Versi disimpan.', 'sukses'); }); }); };
+    $('#b-riwayat', el).onclick = function () {
+      aksi(this, function () {
+        return API.panggil('dok.riwayat', { id: id }).then(function (r) {
+          var m = modal('<h2>Riwayat Versi</h2>' + (r.length ? r.map(function (x) { return '<div class="temuan baris antara"><div><strong>' + esc(x.aksi) + '</strong> <span class="kecil redup">' + waktu(x.waktu) + (x.versi ? ' · v' + esc(x.versi) : '') + '</span><div class="kecil">' + esc(x.alasan) + '</div></div>' + (x.bisaPulih ? '<button class="tombol mini" data-p="' + esc(x.id) + '">Pulihkan</button>' : '') + '</div>'; }).join('') : '<p class="redup">Belum ada riwayat.</p>') + '<div class="baris kanan"><button class="tombol" data-tutup>Tutup</button></div>');
+          m.el.onclick = function (e) {
+            var b = e.target.closest('[data-p]'); if (!b) return;
+            aksi(b, function () { return simpan().then(function () { return API.panggil('dok.pulihkan', { id: id, riwayatId: b.dataset.p }); }).then(function (d) { dok = d; m.tutup(); gambar(); toast('Versi dipulihkan.', 'sukses'); }); });
+          };
+        });
+      });
+    };
+    $('#b-pratinjau', el).onclick = function () {
+      aksi(this, function () { return simpan().then(function () { return API.panggil('dok.setujui', { id: id, ditinjau: true }); }).then(function (d) { H.pratinjau.dok = d; S.dok = null; location.hash = '#/pratinjau/' + id; }); });
+    };
+  }
+  var sebelum = function (e) { if (Object.keys(kotor).length) { e.preventDefault(); e.returnValue = ''; } };
+  window.addEventListener('beforeunload', sebelum);
+  self.keluar = function () { window.removeEventListener('beforeunload', sebelum); if (dok && Object.keys(kotor).length) simpan().catch(function (e) { toast('Perubahan belum tersimpan: ' + e.message, 'error'); }); self.keluar = null; };
+  API.panggil('dok.ambil', { id: id }).then(function (d) {
+    if (!el.isConnected) return;
+    dok = d;
+    var c = null; try { c = JSON.parse(localStorage.getItem(cadangan)); } catch (e) { }
+    if (c && c.t > new Date(d.diubah).getTime() && !Demo) dok.isi.forEach(function (x) { if (c.isi[x.id] !== undefined) { x.konten = c.isi[x.id]; kotor[x.id] = x.konten; } });
+    gambar(); if (Object.keys(kotor).length) { toast('Perubahan yang belum terkirim dipulihkan.'); simpan().catch(function () { }); }
+  }).catch(function (e) { el.innerHTML = '<div class="kosong">' + esc(e.message) + '</div>'; });
+} };
+
+/* ---------- Pratinjau, unduh, email, salin ---------- */
+function htmlDokumen(d) {
+  var artikel = d.jenis === 'Artikel SINTA';
+  return '<h1>' + esc(d.judul) + '</h1>' + (artikel ? '' : '<p style="text-align:center">' + esc(d.kurikulum) + ' • ' + esc(d.jenis) + '</p>') +
+    d.isi.filter(function (x) { return polos(x.konten); }).map(function (x) { return '<h2>' + esc(x.bagian) + '</h2>' + bersih(x.konten); }).join('') +
+    (artikel ? '' : '<div class="ttd"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br>____________________</div><div style="text-align:right">....................., ..............<br>Guru Mata Pelajaran<br><br><br><br>' + esc(d.data.guru || '____________________') + '</div></div>');
+}
+var Gmail = {
+  token: function () {
+    return App.muatGis().then(function () {
+      return new Promise(function (ok, gagal) {
+        google.accounts.oauth2.initTokenClient({ client_id: App.clientId, scope: 'https://www.googleapis.com/auth/gmail.send', login_hint: S.me.email,
+          callback: function (r) { r.access_token ? ok(r.access_token) : gagal({ message: 'Izin kirim email tidak diberikan.' }); },
+          error_callback: function () { gagal({ message: 'Jendela izin Google ditutup atau diblokir.' }); } }).requestAccessToken();
+      });
+    });
+  },
+  b64: function (s) { var b = new TextEncoder().encode(s), o = ''; b.forEach(function (x) { o += String.fromCharCode(x); }); return btoa(o); },
+  kirim: function (token, tujuan, subjek, pesan, lampiran) {
+    var batas = 'rpp' + Date.now(), bungkus = function (s) { return s.replace(/(.{76})/g, '$1\r\n'); };
+    var m = ['To: ' + tujuan.replace(/[\r\n]/g, ''), 'Subject: =?UTF-8?B?' + Gmail.b64(subjek.replace(/[\r\n]/g, ' ')) + '?=', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary="' + batas + '"', '',
+      '--' + batas, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', bungkus(Gmail.b64(pesan))];
+    if (lampiran) m.push('--' + batas, 'Content-Type: ' + lampiran.mime + '; name="' + lampiran.nama + '"', 'Content-Disposition: attachment; filename="' + lampiran.nama + '"', 'Content-Transfer-Encoding: base64', '', bungkus(lampiran.base64));
+    m.push('--' + batas + '--');
+    return fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ raw: Gmail.b64(m.join('\r\n')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }) })
+      .then(function (r) { if (!r.ok) throw { message: 'Gmail menolak pengiriman (kode ' + r.status + ').' }; });
+  }
+};
+function salin(teks, html) {
+  if (navigator.clipboard && window.ClipboardItem && html) return navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([teks], { type: 'text/plain' }) })]);
+  if (navigator.clipboard) return navigator.clipboard.writeText(teks);
+  return Promise.reject({ message: 'Peramban tidak mendukung salin otomatis.' });
+}
+H.pratinjau = { dok: null, render: function (el, id) {
+  var self = this;
+  var tampil = function (d) {
+    if (d.status !== 'Selesai') { location.hash = '#/editor/' + id; return; }
+    el.innerHTML = '<div class="kepala-hal tak-cetak"><div><h1>Pratinjau Dokumen</h1><p class="redup">' + esc(d.judul) + '</p></div><div class="baris">' +
+      '<select id="fmt" style="width:auto"><option value="pdf">PDF</option><option value="docx">Word</option><option value="gdoc">Google Docs</option></select><button class="tombol utama" id="b-unduh">Unduh</button>' +
+      '<button class="tombol" id="b-email">Kirim Email</button><button class="tombol" id="b-salin">Salin</button><a class="tombol" href="#/editor/' + esc(id) + '">Close</a></div></div>' +
+      '<div class="kartu tak-cetak"><strong>Checklist 1 Menit</strong><div class="grid2" style="margin-top:8px">' + ['Lengkapi isian', 'Isi kode CP/KD resmi', 'Cek catatan asumsi', 'Rapikan kop dan tanda tangan'].map(function (c) { return '<label><input type="checkbox"> ' + c + '</label>'; }).join('') + '</div></div>' +
+      '<div id="hasil-unduh"></div><div class="kertas dok konten ' + (Demo ? 'cap-demo' : '') + '" id="kertas">' + htmlDokumen(d) + '</div>';
+    var kunciDemo = function () { if (Demo) toast('Fitur ini memerlukan kode akses dari Admin.'); return Demo; };
+    $('#b-unduh', el).onclick = function () {
+      if (kunciDemo()) return; var f = $('#fmt', el).value;
+      aksi(this, function () {
+        return API.panggil('dok.ekspor', { id: id, format: f }).then(function (r) {
+          if (r.url) $('#hasil-unduh', el).innerHTML = '<div class="kotak">Google Docs sudah dibuat dan dibagikan ke Gmail Anda. <a target="_blank" rel="noopener" href="' + esc(r.url) + '">Buka dokumen</a></div>';
+          else { var bin = atob(r.base64), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); unduhBlob(new Blob([a], { type: r.mime }), r.nama); }
+        });
+      });
+    };
+    $('#b-salin', el).onclick = function () {
+      if (kunciDemo()) return; var k = $('#kertas', el);
+      aksi(this, function () { return salin(k.innerText, k.innerHTML.replace(/<table>/g, '<table border="1" style="border-collapse:collapse">')).then(function () { toast('Tersalin. Tempel di dokumen lain.', 'sukses'); }); });
+    };
+    $('#b-email', el).onclick = function () {
+      if (kunciDemo()) return;
+      var m = modal('<h2>Kirim Email</h2><form id="f-email"><div class="medan"><label>Alamat tujuan</label><input name="tujuan" type="email" multiple required></div><div class="medan"><label>Subjek</label><input name="subjek" value="' + esc(d.judul) + '" required></div>' +
+        '<div class="medan"><label>Pesan</label><textarea name="pesan">Terlampir dokumen ' + esc(d.judul) + '.</textarea></div><div class="medan"><label>Lampiran</label><select name="format"><option value="pdf">PDF</option><option value="docx">Word</option></select></div>' +
+        '<p class="kecil redup" style="margin-bottom:10px">Dikirim dari Gmail Anda (' + esc(S.me.email) + ').</p><div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Kirim</button></div></form>');
+      $('#f-email', m.el).onsubmit = function (e) {
+        e.preventDefault(); var f = Object.fromEntries(new FormData(e.target)), b = e.submitter;
+        var izin = Gmail.token();                     // diminta langsung saat klik agar jendela izin tidak diblokir
+        aksi(b, function () {
+          return Promise.all([izin, API.panggil('dok.ekspor', { id: id, format: f.format })]).then(function (h) { return Gmail.kirim(h[0], f.tujuan, f.subjek, f.pesan, h[1]); })
+            .then(function () { m.tutup(); toast('Email terkirim.', 'sukses'); API.panggil('dok.email', { id: id, tujuan: f.tujuan }).catch(function () { }); });
+        });
+      };
+    };
+  };
+  if (this.dok && this.dok.id === id) { tampil(this.dok); this.dok = null; }
+  else { el.innerHTML = '<p class="redup">Memuat…</p>'; API.panggil('dok.ambil', { id: id }).then(tampil).catch(function (e) { toast(e.message, 'error'); }); }
+} };
+
+/* ---------- Artikel SINTA ---------- */
+H.sinta = { render: function (el) {
+  var m = [['judul', 'Judul artikel', 1], ['penulis', 'Penulis'], ['afiliasi', 'Afiliasi'], ['latar', 'Latar belakang'], ['metode', 'Metode', 1], ['hasil', 'Hasil (data Anda)', 1], ['pembahasan', 'Pembahasan'], ['simpulan', 'Simpulan'], ['pustaka', 'Daftar pustaka (satu rujukan per baris, gaya APA 7)']];
+  el.innerHTML = kepala('Artikel SINTA', 'Susun naskah dari data penelitian Anda.') + '<div class="kotak awas">SINTA memeringkat jurnal, bukan artikel. Ikuti panduan penulis jurnal tujuan. AI tidak mengarang data maupun pustaka.</div><div class="kartu"><form id="f-s">' +
+    m.map(function (x) { var p = x[0] === 'judul' || x[0] === 'penulis' || x[0] === 'afiliasi'; return '<div class="medan"><label>' + x[1] + (x[2] ? ' *' : '') + '</label>' + (p ? '<input name="' + x[0] + '"' : '<textarea name="' + x[0] + '"') + ' maxlength="6000"' + (x[2] ? ' required' : '') + '>' + (p ? '' : '</textarea>') + '</div>'; }).join('') +
+    '<div class="baris kanan"><button class="tombol utama">Susun Naskah</button></div></form><div id="progres"></div></div>';
+  if (Demo) { DEMO.sinta($('#f-s', el)); }
+  $('#f-s', el).onsubmit = function (e) {
+    e.preventDefault(); if (Demo) return toast('Di mode demo, buka naskah contoh dari Beranda.');
+    var d = Object.fromEntries(new FormData(e.target));
+    aksi(e.submitter, function () { return API.panggil('sinta.buat', d).then(function (r) { S.dok = null; return susunDraf({ id: r.id }, $('#progres', el)).catch(function (er) { location.hash = '#/editor/' + r.id; throw er; }); }); });
+  };
+} };
+
+/* ---------- Template ---------- */
+H.template = { render: function (el) {
+  var gambar = function (tpl) {
+    el.innerHTML = kepala('Template', 'Bagian bertanda * wajib diisi.', Demo ? '' : '<button class="tombol" id="b-banding">Bandingkan</button><button class="tombol utama" id="b-baru">Buat Template</button>') +
+      tpl.map(function (t) {
+        var boleh = !Demo && (t.milikSaya || S.me.peran === 'Admin');
+        return '<div class="kartu"><div class="baris antara"><div><h2>' + esc(t.nama) + '</h2><span class="badge">' + esc(t.jenis) + '</span> <span class="badge">' + esc(t.kurikulum) + '</span> <span class="badge biru">' + (t.milikSaya ? 'Milik saya' : 'Bawaan') + '</span></div>' +
+          (Demo ? '' : '<div class="baris"><button class="tombol mini" data-salin="' + esc(t.id) + '">Salin</button>' + (boleh ? '<button class="tombol mini" data-ubah="' + esc(t.id) + '">Ubah</button><button class="tombol mini bahaya" data-hapus="' + esc(t.id) + '">Hapus</button>' : '') + '</div>') +
+          '</div><p class="redup" style="margin-top:8px">' + t.bagian.map(function (b) { return esc(b.nama) + (b.wajib ? '*' : ''); }).join(' · ') + '</p></div>';
+      }).join('');
+    var cari = function (i) { return tpl.filter(function (t) { return t.id === i; })[0]; };
+    var form = function (t) {
+      var teks = t.bagian.map(function (b) { return b.nama + (b.wajib ? '' : ' ?'); }).join('\n');
+      var m = modal('<h2>' + (t.id ? 'Ubah' : 'Buat') + ' Template</h2><form id="f-t"><div class="medan"><label>Nama</label><input name="nama" value="' + esc(t.nama) + '" required></div><div class="grid2"><div class="medan"><label>Jenis</label><select name="jenis">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar'], t.jenis) + '</select></div><div class="medan"><label>Kurikulum</label><select name="kurikulum">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah'], t.kurikulum) + '</select></div></div>' +
+        '<div class="medan"><label>Bagian, satu per baris sesuai urutan (akhiri dengan ? bila opsional)</label><textarea name="bagian" style="min-height:200px" required>' + esc(teks) + '</textarea></div>' +
+        (S.me.peran === 'Admin' && !t.id ? '<label><input type="checkbox" name="bawaan"> Jadikan template bawaan untuk semua guru</label>' : '') +
+        '<div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Simpan</button></div></form>');
+      $('#f-t', m.el).onsubmit = function (e) {
+        e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); d.id = t.id; d.bawaan = !!d.bawaan;
+        d.bagian = d.bagian.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return { nama: x.replace(/\s*\?$/, ''), wajib: !/\?$/.test(x) }; });
+        aksi(e.submitter, function () { return API.panggil('tpl.simpan', d).then(function (r) { S.tpl = r; m.tutup(); gambar(r); toast('Template disimpan.', 'sukses'); }); });
+      };
+    };
+    el.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'b-baru') form({ id: '', nama: '', jenis: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', bagian: [{ nama: 'Identitas', wajib: true }] });
+      if (b.dataset.ubah) form(cari(b.dataset.ubah));
+      if (b.dataset.salin) { var t = cari(b.dataset.salin); form({ id: '', nama: t.nama + ' (salinan)', jenis: t.jenis, kurikulum: t.kurikulum, bagian: t.bagian }); }
+      if (b.dataset.hapus) tanya('Hapus template ini? Dokumen lama tidak berubah.', 'Hapus').then(function (ya) { if (ya) aksi(b, function () { return API.panggil('tpl.hapus', { id: b.dataset.hapus }).then(function (r) { S.tpl = r; gambar(r); }); }); });
+      if (b.id === 'b-banding') {
+        var n = Math.max.apply(null, tpl.map(function (t) { return t.bagian.length; })), baris = '';
+        for (var i = 0; i < n; i++) baris += '<tr>' + tpl.map(function (t) { return '<td>' + (t.bagian[i] ? esc(t.bagian[i].nama) + (t.bagian[i].wajib ? '*' : '') : '') + '</td>'; }).join('') + '</tr>';
+        modal('<h2>Bandingkan Template</h2><div class="bungkus-tabel"><table class="tabel"><thead><tr>' + tpl.map(function (t) { return '<th>' + esc(t.nama) + '</th>'; }).join('') + '</tr></thead><tbody>' + baris + '</tbody></table></div><div class="baris kanan"><button class="tombol" data-tutup>Tutup</button></div>', { besar: true });
+      }
+    };
+  };
+  el.innerHTML = '<p class="redup">Memuat…</p>';
+  muatTpl().then(gambar).catch(function (e) { toast(e.message, 'error'); });
+} };
+
+/* ---------- Profil & AI Saya ---------- */
+function potongFoto(berkas) {
+  return new Promise(function (ok, gagal) {
+    if (!/^image\/(jpeg|png)$/.test(berkas.type)) return gagal({ message: 'Foto harus JPG atau PNG.' });
+    if (berkas.size > 2 * 1024 * 1024) return gagal({ message: 'Foto maksimal 2 MB.' });
+    var img = new Image(), url = URL.createObjectURL(berkas);
+    img.onload = function () {
+      var s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 512;
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 512, 512);
+      g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 512, 512); URL.revokeObjectURL(url); ok(c.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = function () { gagal({ message: 'Berkas gambar rusak.' }); }; img.src = url;
+  });
+}
+H.profil = { render: function (el) {
+  var me = S.me, medan = [['nama', 'Nama lengkap'], ['nip_nuptk', 'NIP / NUPTK (opsional)'], ['nomor_wa', 'Nomor WA'], ['sekolah', 'Sekolah'], ['mapel', 'Mata pelajaran'], ['jenjang', 'Jenjang'], ['kelas', 'Kelas'], ['fase', 'Fase']];
+  el.innerHTML = kepala('Profil &amp; AI Saya', 'Email: ' + esc(me.email), '<span class="badge sukses">' + (me.peran === 'Admin' ? 'Admin' : 'Akses s.d. ' + tgl(me.berakhir)) + '</span>') +
+    '<div class="kartu"><div class="baris" style="margin-bottom:16px"><div class="avatar besar" id="pratfoto">' + (S.foto ? '<img alt="" src="' + esc(S.foto) + '">' : esc(inisial(me.nama))) + '</div><div class="baris"><label class="tombol mini" style="margin:0">Unggah / ganti foto<input type="file" id="foto" accept="image/jpeg,image/png" hidden></label><button class="tombol mini bahaya" id="hapus-foto">Hapus foto</button></div></div>' +
+    '<form id="f-p"><div class="grid2">' + medan.map(function (m) { return '<div class="medan"><label>' + m[1] + '</label>' + (m[0] === 'jenjang' ? '<select name="jenjang"><option value=""></option>' + opsi(['SD', 'SMP', 'SMA', 'SMK'], me.jenjang) + '</select>' : '<input name="' + m[0] + '" value="' + esc(me[m[0]]) + '" maxlength="120">') + '</div>'; }).join('') + '</div><div class="baris kanan"><button class="tombol utama">Simpan Profil</button></div></form></div>' +
+    '<div class="kartu"><h2>Kunci AI Pribadi</h2><div id="kunci"><p class="redup">Memuat…</p></div></div><div class="kartu" id="akun-or"></div>';
+  var setFoto = function (f) { S.foto = f; App.gambarAvatar(); $('#pratfoto', el).innerHTML = f ? '<img alt="" src="' + esc(f) + '">' : esc(inisial(S.me.nama)); };
+  $('#foto', el).onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return; aksi(null, function () { return potongFoto(f).then(function (u) { return API.panggil('profil.fotoSimpan', { gambar: u }).then(function () { S.me.adaFoto = true; App.simpanBoot(); setFoto(u); toast('Foto tersimpan.', 'sukses'); }); }); }); };
+  $('#hapus-foto', el).onclick = function () { aksi(this, function () { return API.panggil('profil.fotoSimpan', { hapus: true }).then(function () { S.me.adaFoto = false; App.simpanBoot(); setFoto(''); }); }); };
+  $('#f-p', el).onsubmit = function (e) { e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); aksi(e.submitter, function () { return API.panggil('profil.simpan', d).then(function (m) { S.me = m; App.simpanBoot(); App.gambarAvatar(); toast('Profil tersimpan.', 'sukses'); }); }); };
+  var kunci = function (r) {
+    S.jatah = r.jatah;
+    $('#kunci', el).innerHTML = '<div class="kotak">Sisa jatah AI hari ini (kunci bersama): <strong>' + r.jatah.sisa + ' / ' + r.jatah.batas + '</strong>. Kunci pribadi tidak mengurangi jatah.</div>' +
+      [['gemini', 'Kunci API Gemini', 'https://aistudio.google.com/apikey'], ['groq', 'Kunci API Groq', 'https://console.groq.com/keys'], ['mistral', 'Kunci API Mistral', 'https://console.mistral.ai/api-keys']].map(function (p) {
+        return '<div class="medan"><label>' + p[1] + ' · <a href="' + p[2] + '" target="_blank" rel="noopener">dapatkan kunci</a></label><div class="baris"><input type="password" autocomplete="off" data-k="' + p[0] + '" style="flex:1" placeholder="' + esc(r.kunci[p[0]] || 'Belum diisi') + '"><button class="tombol mini utama" data-s="' + p[0] + '">Simpan</button>' + (r.kunci[p[0]] ? '<button class="tombol mini bahaya" data-h="' + p[0] + '">Hapus</button>' : '') + '</div></div>';
+      }).join('') + '<p class="kecil redup">Login Google tidak membawa kuota Gemini Anda ke aplikasi. Penyedia AI, terutama paket gratis, dapat memakai data kiriman sesuai kebijakannya.</p>';
+  };
+  el.onclick = function (e) {
+    var b = e.target.closest('[data-s],[data-h]'); if (!b) return; var p = b.dataset.s || b.dataset.h, v = b.dataset.s ? $('[data-k="' + p + '"]', el).value : '';
+    if (b.dataset.s && !v) return toast('Tempel kuncinya dulu.');
+    aksi(b, function () { return API.panggil('profil.kunci', { penyedia: p, kunci: v }).then(function (r) { kunci(r); toast(v ? 'Kunci tersimpan.' : 'Kunci dihapus.', 'sukses'); }); });
+  };
+  API.panggil('profil.kunci', {}).then(kunci).catch(function (e) { toast(e.message, 'error'); });
+  if (window.AiAkun) AiAkun.pasang($('#akun-or', el), { api: function (a, d) { return API.mentah(a, d); }, toast: toast });
+} };
+
+/* ---------- Kritik & Saran ---------- */
+function daftarKritik(r) {
+  return r.length ? r.map(function (x) { return '<div class="kartu"><div class="baris"><span class="badge biru">' + esc(x.jenis) + '</span><span class="badge ' + (x.status === 'Selesai' ? 'sukses' : x.status === 'Baru' ? '' : 'awas') + '">' + esc(x.status) + '</span><span class="kecil redup">' + esc(x.menu) + ' · ' + waktu(x.dibuat) + (x.nilai ? ' · nilai ' + esc(x.nilai) + '/5' : '') + '</span></div><p style="white-space:pre-wrap;margin-top:8px">' + esc(x.pesan) + '</p>' + (x.balasan ? '<div class="kotak" style="margin-top:8px"><strong>Balasan Admin:</strong> ' + esc(x.balasan) + '</div>' : '') + '</div>'; }).join('') : '<div class="kosong">Belum ada kiriman.</div>';
+}
+H.kritik = { render: function (el) {
+  el.innerHTML = kepala('Kritik &amp; Saran', 'Bantu pengembangan aplikasi selanjutnya.') + '<div class="kartu"><form id="f-k"><div class="grid2"><div class="medan"><label>Jenis</label><select name="jenis">' + opsi(['Saran fitur', 'Kritik', 'Laporan masalah']) + '</select></div><div class="medan"><label>Menu terkait</label><select name="menu">' + opsi(App.menu().map(function (m) { return m[1]; }).concat(['Lainnya'])) + '</select></div></div>' +
+    '<div class="medan"><label>Pesan</label><textarea name="pesan" maxlength="2000" required></textarea></div><div class="medan"><label>Penilaian (opsional)</label><select name="nilai"><option value=""></option>' + opsi(['1', '2', '3', '4', '5']) + '</select></div><div class="baris kanan"><button class="tombol utama">Kirim</button></div></form></div><div id="riwayat"><p class="redup">Memuat…</p></div>';
+  var g = function (r) { $('#riwayat', el).innerHTML = daftarKritik(r); };
+  API.panggil('kritik.saya').then(g).catch(function (e) { toast(e.message, 'error'); });
+  $('#f-k', el).onsubmit = function (e) { e.preventDefault(); var f = e.target, d = Object.fromEntries(new FormData(f)); aksi(e.submitter, function () { return API.panggil('kritik.kirim', d).then(function (r) { f.reset(); g(r); toast('Terima kasih, masukan terkirim.', 'sukses'); }); }); };
+} };

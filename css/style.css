@@ -74,6 +74,13 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;accen
 .isi{margin-left:240px;padding:24px;max-width:1240px}
 .pita{margin-left:240px;background:var(--awas-bg);color:var(--awas);padding:8px 24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-weight:500}
 .kepala-hal{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.panduan{max-width:840px}
+.panduan .kartu{padding:0}
+.panduan summary{cursor:pointer;padding:14px 16px;font-weight:700;color:var(--primary)}
+.panduan summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:var(--radius)}
+.panduan-isi{padding:0 16px 16px}
+.panduan-langkah{margin:0 0 12px;padding-inline-start:1.5em}
+.panduan-langkah li + li{margin-top:8px}
 .saring{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:12px}
 .tabel{width:100%;border-collapse:collapse;background:#fff}
 .tabel th{background:#F8FAFC;text-align:left;font-size:12px;color:var(--redup);padding:10px 14px;border-bottom:1px solid var(--garis)}

@@ -24,6 +24,7 @@ function bersih(html) {
   return doc.body.innerHTML;
 }
 var IKON = {
+  panduan: 'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zm0 0v14',
   rumah: 'M3 11l9-7 9 7M5 10v10h14V10', chat: 'M4 5h16v11H9l-5 4z', dok: 'M6 3h9l4 4v14H6zM9 12h7M9 16h7', jurnal: 'M5 4h14v16H5zM8 8h8M8 12h8M8 16h5',
   kotak: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM17 13v7M13.5 16.5h7', orang: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   perisai: 'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z', saran: 'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.7 1 1.500 1 2.500h6c0-1 .2-1.800 1-2.500A6 6 0 0012 3z', tambah: 'M12 5v14M5 12h14', keluar: 'M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9'
@@ -122,9 +123,10 @@ var App = {
     $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk">' + logo('masuk') + '<h1 class="tulisan">MODUL AJAR<span>GURU</span></h1><p class="slogan">PANDUAN &amp; INSPIRASI MENGAJAR</p>' +
       '<p class="redup">Asisten penyusunan RPP dan Modul Ajar untuk guru</p><div id="tombol-google"><span class="redup kecil">Menyiapkan tombol Google…</span></div>' +
       '<div class="kotak kecil">Nama, email Gmail, dan profil mengajar Anda dipakai untuk menyusun dokumen. Isi dokumen tersimpan di Google Sheets milik pengelola aplikasi, dan bagian yang disusun AI dikirim ke penyedia AI. Jangan memasukkan data pribadi siswa. Kotak masuk email Anda tidak dibaca.</div>' +
-      '<button class="tombol lebar" id="btn-wa">' + ik('chat') + ' Chat WA Admin</button><button class="tombol lebar" id="btn-demo">Coba Demo</button></div></div>';
+      '<button class="tombol lebar" id="btn-wa">' + ik('chat') + ' Chat WA Admin</button><button class="tombol lebar" id="btn-demo">Coba Demo</button><button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button></div></div>';
     $('#btn-wa').onclick = App.chatWa;
     $('#btn-demo').onclick = App.mulaiDemo;
+    $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     API.panggil('publik.info').then(function (i) { App.clientId = i.clientId; App.tombolGoogle(); })
       .catch(function (e) { var t = $('#tombol-google'); if (t) t.innerHTML = '<span class="kotak bahaya kecil">' + esc(e.message) + '</span>'; });
   },
@@ -171,8 +173,9 @@ var App = {
     $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
       '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan.' : 'Akun baru memerlukan kode dari Admin.') + '</div>' +
       '<form id="f-kode"><input name="kode" placeholder="RPP-XXXX-XXXX" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
-      '<button class="tombol lebar" id="btn-wa">Chat WA Admin</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
+      '<button class="tombol lebar" id="btn-wa">Chat WA Admin</button><button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
     $('#btn-wa').onclick = App.chatWa; $('#btn-keluar').onclick = function () { App.keluar(); };
+    $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     $('#f-kode').onsubmit = function (e) {
       e.preventDefault(); var k = e.target.kode.value;
       aksi(e.submitter, function () { return API.panggil('auth.aktivasi', { kode: k }).then(function (b) { toast('Akses aktif.', 'sukses'); location.hash = '#/beranda'; App.terapkan(b); }); });
@@ -180,6 +183,7 @@ var App = {
   },
   menu: function () {
     var m = [['beranda', 'Beranda', 'rumah'], ['asisten', 'Asisten RPP', 'chat'], ['sinta', 'Artikel SINTA', 'jurnal'], ['template', 'Template', 'kotak']];
+    m.push(['panduan', 'Panduan', 'panduan']);
     if (!Demo) m.push(['kritik', 'Kritik & Saran', 'saran'], ['profil', 'Profil & AI Saya', 'orang']);
     if (!Demo && S.me.peran === 'Admin') m.push(['admin', 'Admin', 'perisai']);
     return m;

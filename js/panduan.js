@@ -1,0 +1,88 @@
+'use strict';
+
+var panduanMasuk = [
+  'Klik tombol masuk dengan Google, lalu pilih akun Gmail yang Anda gunakan untuk mengajar.',
+  'Jika muncul <strong>Masukkan Kode Akses</strong>, masukkan kode dari Admin lalu tekan <strong>Aktifkan</strong>. Kalau belum punya kode atau masa akses habis, pilih <strong>Chat WA Admin</strong> dan isi formulir bantuan.',
+  'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, menu ada di bagian bawah dan bisa digeser ke samping.',
+  'Ingin mencoba dulu? Pilih <strong>Coba Demo</strong> di halaman masuk. Demo memakai data contoh dan tidak menyimpan hasil pekerjaan Anda.'
+];
+
+var panduanGalat = 'Kalau Google menampilkan <strong>Error 401: invalid_client</strong>, hubungi Admin. Sertakan pesan error, tetapi jangan kirim kata sandi, kode akses, atau kunci API.';
+
+function langkahPanduan(langkah, jenis) {
+  return '<' + jenis + ' class="panduan-langkah">' + langkah.map(function (isi) { return '<li>' + isi + '</li>'; }).join('') + '</' + jenis + '>';
+}
+
+H.panduan = {
+  bukaMasuk: function () {
+    modal('<h2>Panduan Masuk</h2>' + langkahPanduan(panduanMasuk, 'ol') + '<p class="kotak awas">' + panduanGalat + '</p>' +
+      '<div class="baris kanan"><button class="tombol utama" type="button" data-tutup>Tutup</button></div>');
+  },
+  render: function (el) {
+    var menu = App.menu().map(function (item) { return item[0]; });
+    function topik(judul, langkah, rute, terbuka, jenis) {
+      return '<details class="kartu"' + (terbuka ? ' open' : '') + '><summary>' + judul + '</summary><div class="panduan-isi">' +
+        langkahPanduan(langkah, jenis || 'ol') + (rute ? '<a class="tombol mini" href="#/' + rute + '">Buka ' + judul + '</a>' : '') + '</div></details>';
+    }
+
+    el.innerHTML = kepala('Panduan Pengguna', 'Pilih topik untuk melihat langkah-langkahnya.') + '<div class="panduan">' +
+      topik('Masuk dan aktifkan akses', panduanMasuk, '', true) +
+      (Demo ? '<p class="kotak awas">Anda sedang dalam Mode Demo. Beberapa menu dan fitur berbagi hanya tersedia setelah masuk dengan akun aktif.</p>' : '') +
+      topik('Beranda', [
+        'Cari dokumen berdasarkan judul atau gunakan penyaring <strong>Jenis</strong>, <strong>Kurikulum</strong>, dan <strong>Status</strong>. Klik <strong>Buka</strong> untuk melanjutkan pekerjaan.',
+        'Pilih <strong>Duplikat</strong> untuk membuat salinan tanpa mengubah dokumen asli. Gunakan <strong>Hapus</strong> hanya jika yakin; dokumen dan riwayatnya tidak dapat dipulihkan.',
+        '<strong>Unduh daftar (CSV)</strong> menyimpan daftar yang sedang tampil, bukan isi dokumennya.'
+      ], 'beranda') +
+      topik('Buat RPP Baru', [
+        'Klik <strong>Buat RPP Baru</strong> di sidebar atau <strong>Buat dari Formulir</strong> di Beranda.',
+        'Pilih jenis dokumen, kurikulum, dan template (pola dokumen). Isi mata pelajaran, materi, kelas, dan jumlah jam pelajaran (JP). Masukkan capaian pembelajaran atau KI/KD dari sumber resmi jika tersedia.',
+        'Jelaskan kondisi kelas dan sarana yang tersedia tanpa menyebut nama siswa. Pilih <strong>Buat kosong</strong> jika ingin mengisi sendiri, atau <strong>Buat dan susun dengan AI</strong> jika ingin dibantu membuat draf. Lanjutkan di Editor.'
+      ], 'buat') +
+      topik('Asisten RPP', [
+        'Pilih contoh instruksi atau tulis kebutuhan Anda. Contoh: <em>Buat RPP IPA kelas 7 tentang perubahan wujud benda untuk 2 JP. Siswa bekerja dalam kelompok dan sekolah punya gelas ukur.</em> Tekan <strong>Kirim</strong>.',
+        'Baca <strong>Ringkasan Rencana</strong>. Pilih <strong>Ubah Rencana</strong> jika belum cocok, atau <strong>Setuju, Susun Draf</strong> untuk membuat draf.',
+        'Buka draf dan periksa hasilnya. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
+      ], 'asisten') +
+      topik('Editor dan Pratinjau', [
+        'Dari Beranda, klik <strong>Buka</strong> pada dokumen. Pilih bagian yang ingin diedit, lalu ubah isinya. Tunggu perubahan tersimpan sebelum menutup halaman.',
+        'Untuk bantuan AI, tulis permintaan perubahan atau pilih <strong>Haluskan Bahasa</strong>. Bandingkan isi lama dan usulan sebelum menerima perubahan.',
+        'Pilih <strong>Simpan versi</strong> jika ingin menyimpan titik pemulihan. Buka <strong>Riwayat Versi</strong> untuk melihat atau memulihkan versi yang tersedia.',
+        'Periksa bagian wajib dan data resmi. Centang <strong>Sudah saya tinjau</strong>, lalu pilih <strong>Pratinjau</strong> dan cek tampilan akhir.',
+        'Dengan akun aktif, pilih format <strong>PDF</strong>, <strong>Word</strong>, atau <strong>Google Docs</strong>, lalu tekan <strong>Unduh</strong>. Untuk berbagi, gunakan <strong>Kirim Email</strong> atau <strong>Salin</strong>.'
+      ]) +
+      topik('Artikel SINTA', [
+        'Isi judul, penulis, afiliasi, dan data penelitian yang Anda miliki. Masukkan metode, hasil, dan rujukan berdasarkan sumber asli.',
+        'Tekan <strong>Susun Naskah</strong>, lalu periksa hasil dan kutipannya di Editor. Sesuaikan format dengan petunjuk jurnal tujuan.',
+        'Menu ini membantu menyiapkan naskah, bukan mengirim artikel ke jurnal atau menjamin artikel diterima.'
+      ], 'sinta') +
+      topik('Template', [
+        'Lihat susunan bagian pada setiap template. Tanda bintang (*) berarti bagian itu wajib diisi.',
+        'Saat membuat RPP dari formulir, pilih template yang sesuai dengan jenis dokumen dan kurikulum.',
+        Demo ? 'Untuk membandingkan atau membuat template sendiri, masuk dengan akun aktif.' : 'Pilih <strong>Bandingkan</strong> untuk melihat perbedaan, <strong>Buat Template</strong> untuk memulai dari awal, atau <strong>Salin</strong> untuk membuat salinan template yang sudah ada. Gunakan <strong>Ubah</strong> atau <strong>Hapus</strong> jika tombolnya tersedia.'
+      ], 'template') +
+      (menu.indexOf('profil') >= 0 ? topik('Profil &amp; AI Saya', [
+        'Lengkapi nama, sekolah, mata pelajaran, jenjang, kelas, dan fase, lalu tekan <strong>Simpan Profil</strong>. Data ini membantu mengisi informasi dasar saat membuat dokumen.',
+        'Untuk mengganti foto, pilih <strong>Unggah / ganti foto</strong> dan gunakan file JPG atau PNG maksimal 2 MB. Pilih <strong>Hapus foto</strong> untuk menghapusnya.',
+        'Lihat sisa jatah AI bersama pada bagian <strong>Kunci AI Pribadi</strong>. Jika punya kunci sendiri, masukkan di kolom penyedia yang sesuai dan tekan <strong>Simpan</strong>. Jangan bagikan kunci lewat chat.',
+        'Jika tersedia, pilih <strong>Hubungkan akun OpenRouter</strong>, masuk, lalu setujui izin. Pemakaian mengikuti kuota atau saldo akun OpenRouter Anda.'
+      ], 'profil') : '') +
+      (menu.indexOf('kritik') >= 0 ? topik('Kritik &amp; Saran', [
+        'Pilih jenis masukan dan menu yang terkait. Jika ada masalah, jelaskan langkah yang Anda lakukan dan pesan yang muncul, tanpa menyertakan data rahasia.',
+        'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
+      ], 'kritik') : '') +
+      (menu.indexOf('admin') >= 0 ? topik('Admin', [
+        '<strong>Pengguna:</strong> lihat akun, masa akses, dan pemakaian AI. Aktifkan atau nonaktifkan akun dan ubah peran jika diperlukan.',
+        '<strong>Kode Akses:</strong> buat kode dan atur masa berlaku. Salin atau kirim kode saat ditampilkan; kode hanya terlihat sekali. Pilih <strong>Perpanjang</strong> untuk menambah masa berlaku atau <strong>Cabut</strong> untuk membatalkan kode.',
+        '<strong>Jatah &amp; Fonnte:</strong> atur batas pemakaian AI dan pengaturan notifikasi WhatsApp.',
+        '<strong>Penyedia AI:</strong> kelola penyedia, model, kunci, dan urutan prioritas. Tekan <strong>Uji</strong> untuk mengecek koneksi.',
+        '<strong>Instruksi AI:</strong> pilih fungsi, uji instruksi dengan contoh, lalu simpan versi baru. Pulihkan versi lama jika perlu.',
+        '<strong>Kritik &amp; Saran:</strong> baca masukan, tulis balasan, pilih status, lalu tekan <strong>Simpan</strong>. Unduh CSV jika perlu.',
+        '<strong>Log:</strong> lihat waktu, akun, dan hasil aktivitas untuk membantu memeriksa masalah.'
+      ], 'admin', false, 'ul') : '') +
+      topik('Panduan, bantuan, dan keluar', [
+        'Buka <strong>Panduan</strong> kapan saja dan tekan judul topik untuk membuka atau menutup langkahnya.',
+        panduanGalat,
+        'Sebelum menutup aplikasi, pastikan perubahan sudah tersimpan. Tekan ikon <strong>Keluar</strong> di kanan atas, terutama jika memakai perangkat bersama.'
+      ]) + '<p class="kotak">Selalu periksa hasil AI sebelum dipakai. Jangan masukkan nama, nomor telepon, atau data pribadi siswa.</p></div>';
+  }
+};

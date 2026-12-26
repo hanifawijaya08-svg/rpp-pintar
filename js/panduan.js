@@ -13,10 +13,14 @@ function langkahPanduan(langkah, jenis) {
   return '<' + jenis + ' class="panduan-langkah">' + langkah.map(function (isi) { return '<li>' + isi + '</li>'; }).join('') + '</' + jenis + '>';
 }
 
+function unduhPanduan() {
+  return '<a class="tombol utama" href="output/pdf/panduan-pengguna-rpp-pintar.pdf" download>Unduh Panduan (PDF)</a>';
+}
+
 H.panduan = {
   bukaMasuk: function () {
     modal('<h2>Panduan Masuk</h2>' + langkahPanduan(panduanMasuk, 'ol') + '<p class="kotak awas">' + panduanGalat + '</p>' +
-      '<div class="baris kanan"><button class="tombol utama" type="button" data-tutup>Tutup</button></div>');
+      '<div class="baris kanan">' + unduhPanduan() + '<button class="tombol" type="button" data-tutup>Tutup</button></div>');
   },
   render: function (el) {
     var menu = App.menu().map(function (item) { return item[0]; });
@@ -25,7 +29,7 @@ H.panduan = {
         langkahPanduan(langkah, jenis || 'ol') + (rute ? '<a class="tombol mini" href="#/' + rute + '">Buka ' + judul + '</a>' : '') + '</div></details>';
     }
 
-    el.innerHTML = kepala('Panduan Pengguna', 'Pilih topik untuk melihat langkah-langkahnya.') + '<div class="panduan">' +
+    el.innerHTML = kepala('Panduan Pengguna', 'Unduh PDF untuk dibaca tanpa internet, atau pilih topik di bawah.', unduhPanduan()) + '<div class="panduan">' +
       topik('Masuk dan aktifkan akses', panduanMasuk, '', true) +
       (Demo ? '<p class="kotak awas">Anda sedang dalam Mode Demo. Beberapa menu dan fitur berbagi hanya tersedia setelah masuk dengan akun aktif.</p>' : '') +
       topik('Beranda', [

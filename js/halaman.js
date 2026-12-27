@@ -20,8 +20,8 @@ H.beranda = { render: function (el) {
     if (!$('#daftar', el) || !S.dok) return;
     var r = saring();
     $('#daftar', el).innerHTML = r.length ? '<div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th>Judul</th><th>Jenis</th><th>Kurikulum</th><th>Status</th><th>Diubah</th><th>Aksi</th></tr></thead><tbody>' +
-      r.map(function (d) { return '<tr data-id="' + esc(d.id) + '"><td><strong>' + esc(d.judul) + '</strong></td><td>' + esc(d.jenis) + '</td><td><span class="badge">' + esc(d.kurikulum) + '</span></td><td><span class="badge ' + (STATUS_BADGE[d.status] || '') + '">' + esc(d.status) + '</span></td><td>' + tgl(d.diubah) +
-        '</td><td><div class="baris"><a class="tombol mini aksen" href="#/editor/' + esc(d.id) + '">Buka</a><button class="tombol mini" data-a="dup">Duplikat</button><button class="tombol mini bahaya" data-a="hapus">Hapus</button></div></td></tr>'; }).join('') + '</tbody></table></div>'
+      r.map(function (d) { return '<tr data-id="' + esc(d.id) + '"><td><strong>' + esc(d.judul) + '</strong></td><td data-label="Jenis">' + esc(d.jenis) + '</td><td data-label="Kurikulum"><span class="badge">' + esc(d.kurikulum) + '</span></td><td data-label="Status"><span class="badge ' + (STATUS_BADGE[d.status] || '') + '">' + esc(d.status) + '</span></td><td data-label="Diubah">' + tgl(d.diubah) +
+        '</td><td data-label="Aksi"><div class="baris aksi-dokumen"><a class="tombol mini aksen" href="#/editor/' + esc(d.id) + '" aria-label="Buka dokumen" title="Buka dokumen">' + ik('buka') + '<span>Buka</span></a><button class="tombol mini" data-a="dup" aria-label="Duplikat dokumen" title="Duplikat dokumen">' + ik('salin') + '<span>Duplikat</span></button><button class="tombol mini bahaya" data-a="hapus" aria-label="Hapus dokumen" title="Hapus dokumen">' + ik('hapus') + '<span>Hapus</span></button></div></td></tr>'; }).join('') + '</tbody></table></div>'
       : '<div class="kosong">' + (S.dok.length ? 'Tidak ada dokumen yang cocok.' : 'Belum ada dokumen. Mulai dengan Asisten RPP atau Buat dari Formulir.') + '</div>';
   };
   $$('.saring input,.saring select', el).forEach(function (x) { x.oninput = gambar; });

@@ -6,7 +6,16 @@ H.admin = { render: function (el, tab) {
   el.innerHTML = kepala('Admin', 'Kelola pengguna, akses, dan konfigurasi.') + '<div class="tab">' + T.map(function (t) { return '<a class="' + (t[0] === tab ? 'aktif' : '') + '" href="#/admin/' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div><div id="adm"><p class="redup">Memuat…</p></div>';
   Adm[tab]($('#adm', el));
 } };
-function tabel(judul, baris) { return '<div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr>' + judul.map(function (j) { return '<th>' + j + '</th>'; }).join('') + '</tr></thead><tbody>' + (baris || '<tr><td colspan="' + judul.length + '">Belum ada data.</td></tr>') + '</tbody></table></div>'; }
+function tabel(judul, baris) {
+  var wadah = document.createElement('template');
+  wadah.innerHTML = '<div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr>' + judul.map(function (j) { return '<th scope="col">' + esc(j) + '</th>'; }).join('') + '</tr></thead><tbody>' + (baris || '<tr><td colspan="' + judul.length + '">Belum ada data.</td></tr>') + '</tbody></table></div>';
+  wadah.content.querySelectorAll('tbody tr').forEach(function (barisTabel) {
+    Array.prototype.forEach.call(barisTabel.children, function (sel, indeks) {
+      if (sel.colSpan === 1 && judul[indeks]) sel.dataset.label = judul[indeks];
+    });
+  });
+  return wadah.innerHTML;
+}
 function gagal(e) { toast(e.message, 'error'); }
 var Adm = {
   pengguna: function (el) {

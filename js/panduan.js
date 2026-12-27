@@ -3,7 +3,7 @@
 var panduanMasuk = [
   'Klik tombol masuk dengan Google, lalu pilih akun Gmail yang Anda gunakan untuk mengajar.',
   'Jika muncul <strong>Masukkan Kode Akses</strong>, masukkan kode dari Admin lalu tekan <strong>Aktifkan</strong>. Kalau belum punya kode atau masa akses habis, pilih <strong>Chat WA Admin</strong> dan isi formulir bantuan.',
-  'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, menu ada di bagian bawah dan bisa digeser ke samping.',
+  'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, tekan tombol menu di kiri atas untuk melihat pilihan.',
   'Ingin mencoba dulu? Pilih <strong>Coba Demo</strong> di halaman masuk. Demo memakai data contoh dan tidak menyimpan hasil pekerjaan Anda.'
 ];
 
@@ -85,6 +85,8 @@ H.panduan = {
       ], 'admin', false, 'ul') : '') +
       topik('Panduan, bantuan, dan keluar', [
         'Buka <strong>Panduan</strong> kapan saja dan tekan judul topik untuk membuka atau menutup langkahnya.',
+        'Pilih <strong>Tema</strong> untuk menggunakan tampilan Terang, Gelap, atau Senja. Di HP, pilihan tema ada di dalam menu kiri atas.',
+        'Untuk menghubungi Admin, tekan tombol <strong>Chat Admin</strong> yang melayang di pojok bawah, lalu isi formulir yang muncul.',
         panduanGalat,
         'Sebelum menutup aplikasi, pastikan perubahan sudah tersimpan. Tekan ikon <strong>Keluar</strong> di kanan atas, terutama jika memakai perangkat bersama.'
       ]) + '<p class="kotak">Selalu periksa hasil AI sebelum dipakai. Jangan masukkan nama, nomor telepon, atau data pribadi siswa.</p></div>';

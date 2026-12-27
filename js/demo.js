@@ -1,4 +1,3 @@
-/* Coba Demo: data rekaan di peramban. Tidak memanggil server, AI, email, atau WA. */
 'use strict';
 var DEMO = (function () {
   var dok, isi, chat, kritik, n;
@@ -29,10 +28,6 @@ var DEMO = (function () {
     if (aksi === 'dok.daftar') return ok(dok.slice());
     if (aksi === 'tpl.daftar') return ok(TPL);
     if (aksi === 'kritik.saya') return ok(kritik.slice());
-    if (aksi === 'kritik.kirim') {
-      kritik.unshift({ jenis: d.jenis, menu: d.menu, pesan: d.pesan, nilai: d.nilai, status: 'Baru', dibuat: new Date().toISOString(), balasan: '' });
-      return ok(kritik.slice());
-    }
     if (aksi === 'dok.ambil') return ok(ambil(d.id));
     if (aksi === 'dok.simpan') { d.isi.forEach(function (u) { Object.keys(isi).forEach(function (k) { isi[k].forEach(function (x) { if (x.id === u.id) x.konten = u.konten; }); }); }); return ok({ periksa: periksa(d.id) }); }
     if (aksi === 'dok.setujui') { dok.forEach(function (x) { if (x.id === d.id) x.status = 'Selesai'; }); return ok(ambil(d.id)); }
@@ -46,6 +41,14 @@ var DEMO = (function () {
     return { success: false, message: 'Fitur ini memerlukan kode akses dari Admin.' };
   }
   return { reset: reset, jalan: jalan,
+    pencatatKritik: function () {
+      var riwayat = kritik;
+      return function (data) {
+        if (riwayat !== kritik || !Demo) return [];
+        riwayat.unshift({ jenis: data.jenis, menu: data.menu, pesan: data.pesan, nilai: data.nilai, status: 'Baru', dibuat: new Date().toISOString(), balasan: '' });
+        return riwayat.slice();
+      };
+    },
     boot: function () { return { me: { id: 'demo', email: 'tamu@demo', nama: 'Tamu Demo', peran: 'Tamu Demo', aktif: true, sekolah: '', mapel: 'Matematika', jenjang: 'SD', kelas: '4', fase: 'B' }, jatah: J, dokumen: dok.slice() }; },
     sinta: function (form) { form.judul.value = 'Kertas Lipat untuk Pecahan (contoh)'; form.metode.value = 'Penelitian tindakan kelas (contoh).'; form.hasil.value = 'Diisi dari data Anda.'; }
   };

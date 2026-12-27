@@ -61,10 +61,10 @@ var API = {
   token: sessionStorage.getItem('rpp_token') || '',
   jalan: 0,
   mentah: function (aksi, data) {
-    if (Demo) return Promise.resolve(DEMO.jalan(aksi, data || {}));
+    if (Demo && aksi !== 'publik.kritikDemo') return Promise.resolve(DEMO.jalan(aksi, data || {}));
     if (!CONFIG.GAS_API_URL) return Promise.reject({ message: 'GAS_API_URL di js/config.js belum diisi.' });
     if (++API.jalan === 1) $('#bilah-muat').classList.add('jalan');
-    return fetch(CONFIG.GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: JSON.stringify({ aksi: aksi, data: data || {}, token: API.token }) })
+    return fetch(CONFIG.GAS_API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', body: JSON.stringify({ aksi: aksi, data: data || {}, token: Demo ? '' : API.token }) })
       .then(function (r) { return r.json(); })
       .catch(function () { throw { message: 'Tidak dapat terhubung ke server. Periksa koneksi.', code: 'JARINGAN' }; })
       .finally(function () { if (--API.jalan === 0) $('#bilah-muat').classList.remove('jalan'); });
@@ -249,7 +249,7 @@ var App = {
       tautan(buat, 'tombol utama lebar buat-baru') + menu.map(function (item) { return tautan(item, 'nav'); }).join('') + '<div class="tema-menu">' + App.pilihanTema() + '</div></nav><div class="ruang-app">' +
       '<header class="atas"><button class="tombol tombol-menu" id="btn-menu" type="button" aria-label="Buka menu" aria-controls="menu-utama" aria-expanded="false">' + ik('menu') + '</button><a class="logo-header" href="#/beranda" aria-label="Beranda"><img src="assets/logo.png" alt=""></a><a href="#/beranda" class="judul-app"><span>' + esc(CONFIG.NAMA) + '</span></a><span class="redup surel">' + esc(S.me.email) + '</span><span class="badge biru peran-app">' + esc(S.me.peran) + '</span>' + App.pilihanTema() +
       (Demo ? '' : '<button class="avatar" id="avatar" type="button" aria-label="Buka profil" title="Profil"></button>') + '<button class="tombol tombol-keluar" id="btn-logout" type="button" aria-label="Keluar" title="Keluar">' + ik('keluar') + '</button></header>' +
-      (Demo ? '<div class="pita"><span><strong>Mode Demo</strong> · Data contoh tidak tersimpan.</span><div class="baris"><button class="tombol mini utama" id="btn-minta">Minta Kode Akses</button><button class="tombol mini" id="btn-keluar-demo">Keluar Demo</button></div></div>' : '') +
+      (Demo ? '<div class="pita"><span><strong>Mode Demo</strong> · Data contoh tidak tersimpan; Kritik &amp; Saran dikirim ke Admin.</span><div class="baris"><button class="tombol mini utama" id="btn-minta">Minta Kode Akses</button><button class="tombol mini" id="btn-keluar-demo">Keluar Demo</button></div></div>' : '') +
       '<main class="isi" id="isi"></main></div></div>';
     App.gambarAvatar();
     var kerangka = $('.kerangka-app'), tombolMenu = $('#btn-menu'), latar = $('.tutup-menu-latar');

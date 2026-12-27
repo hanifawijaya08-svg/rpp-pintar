@@ -4,7 +4,7 @@ var panduanMasuk = [
   'Klik tombol masuk dengan Google, lalu pilih akun Gmail yang Anda gunakan untuk mengajar.',
   'Jika muncul <strong>Masukkan Kode Akses</strong>, masukkan kode dari Admin lalu tekan <strong>Aktifkan</strong>. Kalau belum punya kode atau masa akses habis, pilih <strong>Chat WA Admin</strong> dan isi formulir bantuan.',
   'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, tekan tombol menu di kiri atas untuk melihat pilihan.',
-  'Ingin mencoba dulu? Pilih <strong>Coba Demo</strong> di halaman masuk. Demo memakai data contoh dan tidak menyimpan hasil pekerjaan Anda.'
+  'Ingin mencoba dulu? Pilih <strong>Coba Demo</strong> di halaman masuk. Demo memakai data contoh dan tidak menyimpan hasil pekerjaan Anda. Khusus Kritik &amp; Saran, pesan benar-benar dikirim ke Admin.'
 ];
 
 var panduanGalat = 'Kalau Google menampilkan <strong>Error 401: invalid_client</strong>, hubungi Admin. Sertakan pesan error, tetapi jangan kirim kata sandi, kode akses, atau kunci API.';
@@ -72,7 +72,7 @@ H.panduan = {
       ], 'profil') : '') +
       (menu.indexOf('kritik') >= 0 ? topik('Kritik &amp; Saran', [
         'Pilih jenis masukan dan menu yang terkait. Jika ada masalah, jelaskan langkah yang Anda lakukan dan pesan yang muncul, tanpa menyertakan data rahasia.',
-        Demo ? 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong> untuk mencoba. Masukan tidak dikirim ke Admin dan akan hilang saat keluar atau memuat ulang.' : 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
+        Demo ? 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Pesan dikirim ke Admin sebagai Pengunjung Demo; jangan cantumkan data pribadi atau rahasia. Riwayat hanya ada selama sesi ini dan balasan Admin tidak muncul di Demo.' : 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
       ], 'kritik') : '') +
       (menu.indexOf('admin') >= 0 ? topik('Admin', [
         '<strong>Pengguna:</strong> lihat akun, masa akses, dan pemakaian AI. Aktifkan atau nonaktifkan akun dan ubah peran jika diperlukan.',

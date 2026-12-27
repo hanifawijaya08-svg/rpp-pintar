@@ -72,7 +72,7 @@ H.panduan = {
       ], 'profil') : '') +
       (menu.indexOf('kritik') >= 0 ? topik('Kritik &amp; Saran', [
         'Pilih jenis masukan dan menu yang terkait. Jika ada masalah, jelaskan langkah yang Anda lakukan dan pesan yang muncul, tanpa menyertakan data rahasia.',
-        'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
+        Demo ? 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong> untuk mencoba. Masukan tidak dikirim ke Admin dan akan hilang saat keluar atau memuat ulang.' : 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
       ], 'kritik') : '') +
       (menu.indexOf('admin') >= 0 ? topik('Admin', [
         '<strong>Pengguna:</strong> lihat akun, masa akses, dan pemakaian AI. Aktifkan atau nonaktifkan akun dan ubah peran jika diperlukan.',

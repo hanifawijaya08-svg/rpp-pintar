@@ -233,8 +233,8 @@ var App = {
   },
   menu: function () {
     var m = [['beranda', 'Beranda', 'rumah'], ['asisten', 'Asisten RPP', 'chat'], ['sinta', 'Artikel SINTA', 'jurnal'], ['template', 'Template', 'kotak']];
-    m.push(['panduan', 'Panduan', 'panduan']);
-    if (!Demo) m.push(['kritik', 'Kritik & Saran', 'saran'], ['profil', 'Profil & AI Saya', 'orang']);
+    m.push(['panduan', 'Panduan', 'panduan'], ['kritik', 'Kritik & Saran', 'saran']);
+    if (!Demo) m.push(['profil', 'Profil & AI Saya', 'orang']);
     if (!Demo && S.me.peran === 'Admin') m.push(['admin', 'Admin', 'perisai']);
     return m;
   },
@@ -274,7 +274,7 @@ var App = {
   rute: function () {
     if (!S.me || !S.me.aktif || !$('#isi')) return;
     var b = (location.hash.slice(2) || 'beranda').split('/'), nama = b[0];
-    if (!H[nama] || (nama === 'admin' && S.me.peran !== 'Admin') || (Demo && /^(profil|kritik|admin)$/.test(nama))) nama = 'beranda';
+    if (!H[nama] || (nama === 'admin' && S.me.peran !== 'Admin') || (Demo && /^(profil|admin)$/.test(nama))) nama = 'beranda';
     if (H.editor.keluar) H.editor.keluar();
     $('#modal-akar').innerHTML = '';
     $$('[data-nav]').forEach(function (a) {

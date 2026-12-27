@@ -1,7 +1,7 @@
 /* Coba Demo: data rekaan di peramban. Tidak memanggil server, AI, email, atau WA. */
 'use strict';
 var DEMO = (function () {
-  var dok, isi, chat, n;
+  var dok, isi, chat, kritik, n;
   var REK = ['Kondisi anak didik: sesuaikan dengan kemampuan awal, minat, gaya belajar, dan kebutuhan khusus.', 'Prasarana: pakai alat yang benar-benar tersedia, dengan cadangan tanpa listrik.', 'Bahasa: kalimat pendek dan contoh dari sekitar anak.'];
   var TPL = [{ id: 'T1', milikSaya: false, nama: 'Modul Ajar Kurikulum Merdeka', jenis: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', bagian: ['Identitas', 'Capaian dan Tujuan Pembelajaran', 'Kegiatan Pembelajaran', 'Asesmen', 'Refleksi'].map(function (x) { return { nama: x, wajib: true }; }) }];
   var CONTOH_ISI = ['<p>Sekolah: [NAMA_SEKOLAH]<br>Mata pelajaran: Matematika, Kelas 4 SD, 2 × 35 menit.</p>', '<p>Capaian: [CP/ATP_RESMI]</p><ul><li>Murid dapat menunjukkan dua pecahan senilai dengan kertas lipat.</li></ul>',
@@ -12,7 +12,7 @@ var DEMO = (function () {
     isi[id] = bagian.map(function (b, i) { return { id: id + '-' + i, bagian: b, konten: html[i] || '' }; });
   }
   function reset() {
-    dok = []; isi = {}; chat = []; n = 0;
+    dok = []; isi = {}; chat = []; kritik = []; n = 0;
     buat('d2', 'Contoh naskah artikel: Kertas Lipat untuk Pecahan', 'Artikel SINTA', 'APA 7', ['Abstrak dan Kata Kunci', 'Pendahuluan', 'Daftar Pustaka'], ['<p>Naskah contoh. Angka dan hasil diisi dari penelitian Anda.</p><p>Kata kunci: pecahan, media konkret, matematika SD</p>', '<p>[Perlu dikonfirmasi: latar belakang penelitian]</p>', '<p>[Perlu dikonfirmasi: daftar pustaka]</p>']);
     buat('d1', 'Modul Ajar Matematika Kelas 4 - Pecahan Senilai', 'Modul Ajar', 'Kurikulum Merdeka', TPL[0].bagian.map(function (b) { return b.nama; }), CONTOH_ISI);
   }
@@ -28,6 +28,11 @@ var DEMO = (function () {
     var ok = function (x) { return { success: true, data: x }; };
     if (aksi === 'dok.daftar') return ok(dok.slice());
     if (aksi === 'tpl.daftar') return ok(TPL);
+    if (aksi === 'kritik.saya') return ok(kritik.slice());
+    if (aksi === 'kritik.kirim') {
+      kritik.unshift({ jenis: d.jenis, menu: d.menu, pesan: d.pesan, nilai: d.nilai, status: 'Baru', dibuat: new Date().toISOString(), balasan: '' });
+      return ok(kritik.slice());
+    }
     if (aksi === 'dok.ambil') return ok(ambil(d.id));
     if (aksi === 'dok.simpan') { d.isi.forEach(function (u) { Object.keys(isi).forEach(function (k) { isi[k].forEach(function (x) { if (x.id === u.id) x.konten = u.konten; }); }); }); return ok({ periksa: periksa(d.id) }); }
     if (aksi === 'dok.setujui') { dok.forEach(function (x) { if (x.id === d.id) x.status = 'Selesai'; }); return ok(ambil(d.id)); }

@@ -420,13 +420,17 @@ H.profil = { render: function (el) {
     S.jatah = r.jatah;
     panelKunci.innerHTML = '<div class="kotak">Sisa jatah AI hari ini (kunci bersama): <strong>' + r.jatah.sisa + ' / ' + r.jatah.batas + '</strong>. Kunci pribadi tidak mengurangi jatah.</div>' +
       [['gemini', 'Kunci API Gemini', 'https://aistudio.google.com/apikey'], ['groq', 'Kunci API Groq', 'https://console.groq.com/keys'], ['mistral', 'Kunci API Mistral', 'https://console.mistral.ai/api-keys']].map(function (p) {
-        return '<div class="medan"><label>' + p[1] + ' · <a href="' + p[2] + '" target="_blank" rel="noopener">dapatkan kunci</a></label><div class="baris"><input type="password" autocomplete="off" data-k="' + p[0] + '" style="flex:1" placeholder="' + esc(r.kunci[p[0]] || 'Belum diisi') + '"><button class="tombol mini utama" data-s="' + p[0] + '">Simpan</button>' + (r.kunci[p[0]] ? '<button type="button" class="tombol mini" data-u="' + p[0] + '" aria-label="Uji koneksi ' + p[1] + '">Uji Koneksi</button><button class="tombol mini bahaya" data-h="' + p[0] + '">Hapus</button>' : '') + '</div><div class="kecil redup" role="status" data-hasil-uji="' + p[0] + '"></div></div>';
+        var tersimpan = r.kunci[p[0]];
+        return '<div class="medan"><label>' + p[1] + ' · <a href="' + p[2] + '" target="_blank" rel="noopener">dapatkan kunci</a></label><div class="baris"><input type="password" autocomplete="off" data-k="' + p[0] + '" style="flex:1" placeholder="' + esc(tersimpan || 'Belum diisi') + '"><button class="tombol mini utama" data-s="' + p[0] + '">Simpan</button>' +
+          '<button type="button" class="tombol mini" data-u="' + p[0] + '" data-tersimpan="' + (tersimpan ? 'ya' : 'tidak') + '" aria-label="Uji koneksi ' + p[1] + '">Uji Koneksi</button>' +
+          (tersimpan ? '<button class="tombol mini bahaya" data-h="' + p[0] + '">Hapus</button>' : '') + '</div><div class="kecil redup" role="status" data-hasil-uji="' + p[0] + '"></div></div>';
       }).join('') + '<p class="kecil redup">Login Google tidak membawa kuota Gemini Anda ke aplikasi. Penyedia AI, terutama paket gratis, dapat memakai data kiriman sesuai kebijakannya.</p>';
   };
   panelKunci.onclick = function (e) {
     var uji = e.target.closest('[data-u]');
     if (uji && !uji.disabled) {
       var penyedia = uji.dataset.u, hasil = $('[data-hasil-uji="' + penyedia + '"]', panelKunci);
+      if (uji.dataset.tersimpan !== 'ya') { hasil.textContent = 'Belum ada kunci tersimpan. Tempel kunci API, lalu tekan Simpan sebelum menguji.'; return; }
       if ($('[data-k="' + penyedia + '"]', panelKunci).value.trim()) { hasil.textContent = 'Simpan perubahan kunci sebelum menguji.'; return; }
       var tombol = $$('button', uji.closest('.medan'));
       tombol.forEach(function (b) { b.disabled = true; });

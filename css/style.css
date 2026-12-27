@@ -154,6 +154,28 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;accen
 /* editor */
 .editor{display:grid;grid-template-columns:minmax(148px,1fr) minmax(0,3fr) minmax(248px,1.6fr);gap:16px;align-items:start}
 .editor>*{min-width:0}
+.kepala-modul{margin-bottom:16px}
+.kepala-modul h1{margin:0}
+.pilih-gaya-modul{display:flex;align-items:center;gap:8px;margin:0}
+.pilih-gaya-modul select{width:auto}
+.ruang-modul[data-gaya="hangat"] h1,.ruang-modul[data-gaya="hangat"] h2{font-family:Georgia,serif}
+html:not([data-tema="gelap"]) .ruang-modul[data-gaya="hangat"]{--surface:#fffcf5;--garis:#e3d5c3;--biru-bg:#f6e5d7;--teks:#382b22;--redup:#69564a}
+.ruang-modul .konten:focus-visible{outline:2px solid var(--primary);outline-offset:4px;border-radius:4px}
+.ruang-modul .daftar-bagian button{min-height:44px;overflow-wrap:anywhere}
+.periksa-modul summary{cursor:pointer}
+.periksa-modul summary .badge{margin-left:6px;white-space:normal}
+.periksa-modul[open] summary{margin-bottom:12px}
+.periksa-modul ul{padding:0;margin:8px 0 0;list-style:none;display:grid;gap:8px}
+.periksa-modul ul:empty{display:none}
+.periksa-modul li button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:4px;line-height:1.4;white-space:normal}
+.periksa-modul li button span{color:var(--redup);font-size:13px}
+.ingat-modul{padding:10px 14px;margin-bottom:10px;border:1px solid var(--garis);border-radius:var(--radius-kartu);background:var(--biru-bg);color:var(--teks);transition:opacity .5s ease}
+.ingat-modul.meredup{opacity:0}
+.akses-modul{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.mode-mengajar{max-width:840px;margin-inline:auto;overflow-wrap:anywhere}
+.mode-mengajar h1,.mode-mengajar h2{margin:12px 0;scroll-margin-top:80px}
+.mode-mengajar .konten{min-height:0;line-height:1.65;overflow-x:auto}
+.mode-mengajar nav{margin-top:12px}
 .daftar-bagian button{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;padding:9px 10px;border-radius:6px;font:inherit;cursor:pointer;color:var(--redup)}
 .daftar-bagian button.aktif{background:var(--biru-bg);border-left-color:var(--primary);color:var(--primary);font-weight:500}
 .alat{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}

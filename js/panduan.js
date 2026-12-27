@@ -40,13 +40,19 @@ H.panduan = {
       topik('Buat RPP Baru', [
         'Klik <strong>Buat RPP Baru</strong> di sidebar atau <strong>Buat dari Formulir</strong> di Beranda.',
         'Pilih jenis dokumen, kurikulum, dan template (pola dokumen). Isi mata pelajaran, materi, kelas, dan jumlah jam pelajaran (JP). Masukkan capaian pembelajaran atau KI/KD dari sumber resmi jika tersedia.',
-        'Jelaskan kondisi kelas dan sarana yang tersedia tanpa menyebut nama siswa. Pilih <strong>Buat kosong</strong> jika ingin mengisi sendiri, atau <strong>Buat dan susun dengan AI</strong> jika ingin dibantu membuat draf. Lanjutkan di Editor.'
+        'Jelaskan kondisi kelas dan sarana yang tersedia tanpa menyebut nama siswa. Pilih <strong>Susun manual (tanpa AI)</strong> jika ingin mengisi sendiri, atau <strong>Buat dan susun dengan AI</strong> jika ingin dibantu membuat draf. Lanjutkan di Editor.'
       ], 'buat') +
       topik('Asisten RPP', [
         'Pilih contoh instruksi atau tulis kebutuhan Anda. Contoh: <em>Buat RPP IPA kelas 7 tentang perubahan wujud benda untuk 2 JP. Siswa bekerja dalam kelompok dan sekolah punya gelas ukur.</em> Tekan <strong>Kirim</strong>.',
         'Baca <strong>Ringkasan Rencana</strong>. Pilih <strong>Ubah Rencana</strong> jika belum cocok, atau <strong>Setuju, Susun Draf</strong> untuk membuat draf.',
         'Buka draf dan periksa hasilnya. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
       ], 'asisten') +
+      topik('Menyusun Modul Ajar Tanpa AI', [
+        'Pilih <strong>Susun manual (tanpa AI)</strong> dan isi bagian modul satu per satu. Anda bisa memilih gaya <strong>Fokus Dokumen</strong> atau <strong>Ruang Guru</strong> di atas Editor.',
+        'Buka <strong>Periksa Modul</strong> untuk melihat bagian wajib yang kosong dan penanda seperti [NAMA_SEKOLAH]. Klik temuan untuk membuka bagian tersebut. Pemeriksaan ini tidak menggunakan AI atau token.',
+        'Jika ada yang terlewat, pengingat akan muncul sebentar. Jika belum diperbaiki, pengingat bisa muncul lagi setelah tiga menit. Pilih <strong>Buka bagian</strong> untuk memperbaiki, atau <strong>Tutup pengingat</strong> jika ingin melanjutkan pekerjaan.',
+        'Pilih <strong>Mode Mengajar</strong> untuk membaca isi modul di kelas. Saat memilih <strong>Kembali ke Editor</strong>, bagian yang tadi dikerjakan tetap terbuka. Dari Beranda, gunakan <strong>Lanjutkan dari bagian terakhir</strong> untuk kembali ke draf.'
+      ]) +
       topik('Editor dan Pratinjau', [
         'Dari Beranda, klik <strong>Buka</strong> pada dokumen. Pilih bagian yang ingin diedit, lalu ubah isinya. Tunggu perubahan tersimpan sebelum menutup halaman.',
         'Untuk bantuan AI, tulis permintaan perubahan atau pilih <strong>Haluskan Bahasa</strong>. Bandingkan isi lama dan usulan sebelum menerima perubahan.',

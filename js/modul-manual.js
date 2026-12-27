@@ -21,11 +21,5 @@ var ModulManual = (function () {
       return hasil;
     }, []);
   }
-  function tampilan() {
-    try { return localStorage.getItem('rpp_gaya_modul') === 'hangat' ? 'hangat' : 'fokus'; } catch (e) { return 'fokus'; }
-  }
-  function ubahTampilan(gaya) {
-    try { localStorage.setItem('rpp_gaya_modul', gaya); } catch (e) { }
-  }
-  return { baca: baca, catat: catat, periksa: periksa, tampilan: tampilan, ubahTampilan: ubahTampilan, resetDemo: function () { posisiDemo = {}; } };
+  return { baca: baca, catat: catat, periksa: periksa, resetDemo: function () { posisiDemo = {}; } };
 })();

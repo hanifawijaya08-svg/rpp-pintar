@@ -48,7 +48,7 @@ H.panduan = {
         'Buka draf dan periksa hasilnya. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
       ], 'asisten') +
       topik('Menyusun Modul Ajar Tanpa AI', [
-        'Pilih <strong>Susun manual (tanpa AI)</strong> dan isi bagian modul satu per satu. Anda bisa memilih gaya <strong>Fokus Dokumen</strong> atau <strong>Ruang Guru</strong> di atas Editor.',
+        'Pilih <strong>Susun manual (tanpa AI)</strong> dan isi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',
         'Buka <strong>Periksa Modul</strong> untuk melihat bagian wajib yang kosong dan penanda seperti [NAMA_SEKOLAH]. Klik temuan untuk membuka bagian tersebut. Pemeriksaan ini tidak menggunakan AI atau token.',
         'Jika ada yang terlewat, pengingat akan muncul sebentar. Jika belum diperbaiki, pengingat bisa muncul lagi setelah tiga menit. Pilih <strong>Buka bagian</strong> untuk memperbaiki, atau <strong>Tutup pengingat</strong> jika ingin melanjutkan pekerjaan.',
         'Pilih <strong>Mode Mengajar</strong> untuk membaca isi modul di kelas. Saat memilih <strong>Kembali ke Editor</strong>, bagian yang tadi dikerjakan tetap terbuka. Dari Beranda, gunakan <strong>Lanjutkan dari bagian terakhir</strong> untuk kembali ke draf.'

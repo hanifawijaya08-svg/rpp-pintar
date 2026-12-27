@@ -284,7 +284,7 @@ H.editor = { keluar: null, render: function (el, id) {
   function gambar() {
     var modul = dok.jenis === 'Modul Ajar';
     tutupIngat();
-    el.innerHTML = (modul ? '<div class="ruang-modul" data-gaya="' + ModulManual.tampilan() + '"><div id="editor-modul"><div class="baris antara kepala-modul"><h1>Editor Modul Ajar</h1><div class="baris"><label class="pilih-gaya-modul">Gaya <select id="gaya-modul"><option value="fokus">Fokus Dokumen</option><option value="hangat">Ruang Guru</option></select></label><button class="tombol aksen" id="b-mengajar" type="button">Mode Mengajar</button></div></div>' : '') +
+    el.innerHTML = (modul ? '<div class="ruang-modul"><div id="editor-modul"><div class="baris antara kepala-modul"><h1>Editor Modul Ajar</h1><button class="tombol aksen" id="b-mengajar" type="button">Mode Mengajar</button></div>' : '') +
       '<div class="kepala-hal"><div class="baris"><input id="judul" aria-label="Judul dokumen" value="' + esc(dok.judul) + '" maxlength="160" style="width:min(460px,80vw);font-weight:700"><span id="st" class="badge sukses">Tersimpan</span></div>' +
       '<div class="baris"><button class="tombol mini" id="b-versi">Simpan versi</button><button class="tombol mini" id="b-halus">Haluskan Bahasa</button><button class="tombol mini" id="b-riwayat">Riwayat Versi</button>' +
       '<label style="margin:0"><input type="checkbox" id="ditinjau"> Sudah saya tinjau</label><button class="tombol utama" id="b-pratinjau" disabled>Pratinjau</button><span class="kecil redup" id="ket"></span></div></div>' +
@@ -296,9 +296,7 @@ H.editor = { keluar: null, render: function (el, id) {
       '<aside><div class="tab" id="tab-panel"><button data-t="periksa">' + (modul ? 'Aturan dokumen' : 'Pemeriksaan') + '</button><button data-t="isian">Daftar Isian</button><button data-t="asumsi">Catatan</button><button data-t="asisten">Asisten</button></div><div id="panel"></div></aside></div>' +
       (modul ? '</div><section id="mode-mengajar" class="mode-mengajar" aria-labelledby="judul-mengajar" hidden><div class="kartu"><div class="baris antara"><span class="badge">Mode Mengajar · Hanya baca</span><button class="tombol" type="button" id="b-kembali-editor">Kembali ke Editor</button></div><h1 id="judul-mengajar" tabindex="-1"></h1><p class="redup" id="meta-mengajar"></p><p class="kotak" id="catatan-mengajar" hidden></p><nav class="baris" id="navigasi-mengajar" aria-label="Lompat ke bagian modul"></nav></div><div id="isi-mengajar"></div></section></div>' : '');
     if (modul) {
-      var gaya = $('#gaya-modul', el), periksa = $('#periksa-modul', el), pengingat = $('#ingat-modul', el);
-      gaya.value = ModulManual.tampilan();
-      gaya.onchange = function () { $('.ruang-modul', el).dataset.gaya = gaya.value; ModulManual.ubahTampilan(gaya.value); };
+      var periksa = $('#periksa-modul', el), pengingat = $('#ingat-modul', el);
       periksa.ontoggle = function () { if (periksa.open) tutupIngat(); jadwalIngat(); };
       periksa.onclick = function (e) { var b = e.target.closest('[data-temuan]'); if (b) pilihBagian(Number(b.dataset.temuan), true); };
       $('#ingat-buka', el).onclick = function () { var indeks = targetIngat.indeks; tutupIngat(); pilihBagian(indeks, true); jadwalIngat(); };

@@ -91,6 +91,14 @@ var App = {
     if (window.AiAkun) AiAkun.tangkap();
     $('#chat-admin-melayang').onclick = App.chatWa;
     document.addEventListener('change', function (e) {
+      if (e.target.matches('[data-pilih-gaya]')) {
+        var gaya = e.target.value;
+        if (['fokus', 'hangat'].indexOf(gaya) < 0) return;
+        document.documentElement.dataset.gaya = gaya;
+        $$('[data-pilih-gaya]').forEach(function (pilih) { pilih.value = gaya; });
+        try { localStorage.setItem('rpp_gaya_modul', gaya); } catch (err) { }
+        return;
+      }
       if (!e.target.matches('[data-pilih-tema]')) return;
       var tema = e.target.value;
       if (['terang', 'gelap', 'senja'].indexOf(tema) < 0) return;
@@ -117,6 +125,11 @@ var App = {
     var tema = document.documentElement.dataset.tema || 'terang';
     return '<label class="pemilih-tema"><span>Tema</span><select data-pilih-tema aria-label="Pilih tema tampilan">' +
       [['terang', 'Terang'], ['gelap', 'Gelap'], ['senja', 'Senja']].map(function (item) { return '<option value="' + item[0] + '"' + (tema === item[0] ? ' selected' : '') + '>' + item[1] + '</option>'; }).join('') + '</select></label>';
+  },
+  pilihanTampilan: function () {
+    var gaya = document.documentElement.dataset.gaya || 'fokus';
+    return '<div class="pemilih-tampilan"><label class="pemilih-tema"><span>Gaya Tampilan</span><select data-pilih-gaya>' +
+      [['fokus', 'Standar'], ['hangat', 'Klasik']].map(function (item) { return '<option value="' + item[0] + '"' + (gaya === item[0] ? ' selected' : '') + '>' + item[1] + '</option>'; }).join('') + '</select></label>' + App.pilihanTema() + '</div>';
   },
   simpanBoot: function () { if (!Demo && S.me) sessionStorage.setItem('rpp_boot', JSON.stringify({ me: S.me, jatah: S.jatah, dokumen: S.dok })); },
   terapkanDiam: function (b) {
@@ -148,7 +161,7 @@ var App = {
       '<p>Mulai dari template atau ceritakan kebutuhan kelas Anda ke Asisten RPP. RPP Pintar membantu menyiapkan draf yang bisa Anda sunting sebelum digunakan.</p>' +
       '<ul class="manfaat-masuk"><li>' + ik('kotak') + ' Pilih template sesuai kurikulum.</li><li>' + ik('chat') + ' Susun draf dari instruksi Anda.</li><li>' + ik('dok') + ' Tinjau, simpan, dan unduh dokumen.</li></ul>' +
       '</section><section class="panel-masuk" aria-labelledby="judul-panel-masuk">' +
-      '<div class="baris antara"><span class="badge biru">AKUN GURU &amp; ADMIN</span>' + App.pilihanTema() + '</div><h2 id="judul-panel-masuk">Masuk ke RPP Pintar</h2><p class="redup">Gunakan akun Google. Jika diminta, aktifkan akun dengan kode dari Admin.</p>' +
+      '<div class="baris antara"><span class="badge biru">AKUN GURU &amp; ADMIN</span>' + App.pilihanTampilan() + '</div><h2 id="judul-panel-masuk">Masuk ke RPP Pintar</h2><p class="redup">Gunakan akun Google. Jika diminta, aktifkan akun dengan kode dari Admin.</p>' +
       '<div id="tombol-google"><span class="redup kecil">Menyiapkan tombol Google…</span></div>' +
       '<div class="opsi-masuk"><button class="tombol" id="btn-demo" type="button">Coba Demo</button><button class="tombol" id="btn-panduan" type="button">' + ik('panduan') + ' Panduan Masuk</button></div>' +
       '<button class="tombol bantuan-masuk" id="btn-wa" type="button">' + ik('chat') + ' Chat WA Admin</button>' +
@@ -220,7 +233,7 @@ var App = {
   layarKode: function () {
     $('#modal-akar').innerHTML = '';
     var habis = S.me && S.me.berakhir;
-    $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTema() + '</div><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
+    $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTampilan() + '</div><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
       '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan.' : 'Akun baru memerlukan kode dari Admin.') + '</div>' +
       '<form id="f-kode"><input name="kode" placeholder="RPP-XXXX-XXXX" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
       '<button class="tombol lebar" id="btn-wa">Chat WA Admin</button><button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
@@ -246,9 +259,9 @@ var App = {
         ik(item[2]) + '<span>' + esc((ringkas && singkat[item[0]]) || item[1]) + '</span></a>';
     };
     $('#app').innerHTML = '<div class="kerangka-app"><button class="tutup-menu-latar" type="button" aria-label="Tutup menu" hidden></button><nav class="samping" id="menu-utama" aria-label="Menu utama"><div class="merek"><img src="assets/logo.png" alt=""><div>' + esc(CONFIG.NAMA) + '<small>Panduan &amp; Inspirasi Mengajar</small></div></div>' +
-      tautan(buat, 'tombol utama lebar buat-baru') + menu.map(function (item) { return tautan(item, 'nav'); }).join('') + '<div class="tema-menu">' + App.pilihanTema() + '</div></nav><div class="ruang-app">' +
-      '<header class="atas"><button class="tombol tombol-menu" id="btn-menu" type="button" aria-label="Buka menu" aria-controls="menu-utama" aria-expanded="false">' + ik('menu') + '</button><a class="logo-header" href="#/beranda" aria-label="Beranda"><img src="assets/logo.png" alt=""></a><a href="#/beranda" class="judul-app"><span>' + esc(CONFIG.NAMA) + '</span></a><span class="redup surel">' + esc(S.me.email) + '</span><span class="badge biru peran-app">' + esc(S.me.peran) + '</span>' + App.pilihanTema() +
-      (Demo ? '' : '<button class="avatar" id="avatar" type="button" aria-label="Buka profil" title="Profil"></button>') + '<button class="tombol tombol-keluar" id="btn-logout" type="button" aria-label="Keluar" title="Keluar">' + ik('keluar') + '</button></header>' +
+      tautan(buat, 'tombol utama lebar buat-baru') + menu.map(function (item) { return tautan(item, 'nav'); }).join('') + '</nav><div class="ruang-app">' +
+      '<header class="atas"><button class="tombol tombol-menu" id="btn-menu" type="button" aria-label="Buka menu" aria-controls="menu-utama" aria-expanded="false">' + ik('menu') + '</button><a class="logo-header" href="#/beranda" aria-label="Beranda"><img src="assets/logo.png" alt=""></a><a href="#/beranda" class="judul-app"><span>' + esc(CONFIG.NAMA) + '</span></a><span class="redup surel">' + esc(S.me.email) + '</span><span class="badge biru peran-app">' + esc(S.me.peran) + '</span>' +
+      (Demo ? '' : '<button class="avatar" id="avatar" type="button" aria-label="Buka profil" title="Profil"></button>') + '<button class="tombol tombol-keluar" id="btn-logout" type="button" aria-label="Keluar" title="Keluar">' + ik('keluar') + '</button>' + App.pilihanTampilan() + '</header>' +
       (Demo ? '<div class="pita"><span><strong>Mode Demo</strong> · Data contoh tidak tersimpan; Kritik &amp; Saran dikirim ke Admin.</span><div class="baris"><button class="tombol mini utama" id="btn-minta">Minta Kode Akses</button><button class="tombol mini" id="btn-keluar-demo">Keluar Demo</button></div></div>' : '') +
       '<main class="isi" id="isi"></main></div></div>';
     App.gambarAvatar();

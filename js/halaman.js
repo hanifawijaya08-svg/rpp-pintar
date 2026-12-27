@@ -543,9 +543,29 @@ H.sinta = { render: function (el) {
 } };
 
 /* ---------- Template ---------- */
+function templateDariMarkdown(teks, namaBerkas) {
+  var nama = '', bagian = [], pagar = '';
+  teks.replace(/^\uFEFF/, '').split(/\r\n?|\n/).forEach(function (baris) {
+    var batas = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(baris);
+    if (pagar) {
+      if (batas && batas[1][0] === pagar[0] && batas[1].length >= pagar.length && !batas[2].trim()) pagar = '';
+      return;
+    }
+    if (batas) { pagar = batas[1]; return; }
+    var judul = /^ {0,3}(#{1,2})[ \t]+(.+)$/.exec(baris);
+    if (!judul) return;
+    var label = judul[2].trim().replace(/(?:^|[ \t]+)#+$/, '').trim();
+    if (!label) return;
+    if (judul[1] === '#') { if (!nama) nama = label; return; }
+    bagian.push({ nama: label.replace(/\s*\?$/, ''), wajib: !/\?$/.test(label) });
+  });
+  if (!bagian.length) throw new Error('Tidak ada bagian yang ditemukan. Awali judul bagian dengan ## dan spasi.');
+  return { id: '', nama: (nama || namaBerkas.replace(/\.md$/i, '')).slice(0, 200), jenis: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', bagian: bagian };
+}
 H.template = { render: function (el) {
   var gambar = function (tpl) {
-    el.innerHTML = kepala('Template', 'Bagian bertanda * wajib diisi.', Demo ? '' : '<button class="tombol" id="b-banding">Bandingkan</button><button class="tombol utama" id="b-baru">Buat Template</button>') +
+    var impor = !Demo || DEMO.imporLokal() ? '<button class="tombol" id="b-impor">Impor Template</button>' : '';
+    el.innerHTML = kepala('Template', 'Bagian bertanda * wajib diisi.', impor + (Demo ? '' : '<button class="tombol" id="b-banding">Bandingkan</button><button class="tombol utama" id="b-baru">Buat Template</button>')) +
       tpl.map(function (t) {
         var boleh = !Demo && (t.milikSaya || S.me.peran === 'Admin');
         return '<div class="kartu"><div class="baris antara"><div><h2>' + esc(t.nama) + '</h2><span class="badge">' + esc(t.jenis) + '</span> <span class="badge">' + esc(t.kurikulum) + '</span> <span class="badge biru">' + (t.milikSaya ? 'Milik saya' : 'Bawaan') + '</span></div>' +
@@ -553,20 +573,44 @@ H.template = { render: function (el) {
           '</div><p class="redup" style="margin-top:8px">' + t.bagian.map(function (b) { return esc(b.nama) + (b.wajib ? '*' : ''); }).join(' · ') + '</p></div>';
       }).join('');
     var cari = function (i) { return tpl.filter(function (t) { return t.id === i; })[0]; };
-    var form = function (t) {
+    var form = function (t, dariImpor) {
       var teks = t.bagian.map(function (b) { return b.nama + (b.wajib ? '' : ' ?'); }).join('\n');
-      var m = modal('<h2>' + (t.id ? 'Ubah' : 'Buat') + ' Template</h2><form id="f-t"><div class="medan"><label>Nama</label><input name="nama" value="' + esc(t.nama) + '" required></div><div class="grid2"><div class="medan"><label>Jenis</label><select name="jenis">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar'], t.jenis) + '</select></div><div class="medan"><label>Kurikulum</label><select name="kurikulum">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah'], t.kurikulum) + '</select></div></div>' +
+      var m = modal('<h2>' + (dariImpor ? 'Pratinjau Template' : (t.id ? 'Ubah' : 'Buat') + ' Template') + '</h2>' +
+        (dariImpor ? '<p class="kotak">Periksa nama, jenis, kurikulum, dan urutan bagian sebelum menyimpan. ' + (Demo ? 'Di demo lokal, template hanya tersedia selama sesi ini.' : 'Hanya struktur yang disimpan, bukan berkas asli.') + '</p>' : '') +
+        '<form id="f-t"><div class="medan"><label>Nama</label><input name="nama" maxlength="200" value="' + esc(t.nama) + '" required></div><div class="grid2"><div class="medan"><label>Jenis</label><select name="jenis">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar'], t.jenis) + '</select></div><div class="medan"><label>Kurikulum</label><select name="kurikulum">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah'], t.kurikulum) + '</select></div></div>' +
         '<div class="medan"><label>Bagian, satu per baris sesuai urutan (akhiri dengan ? bila opsional)</label><textarea name="bagian" style="min-height:200px" required>' + esc(teks) + '</textarea></div>' +
         (S.me.peran === 'Admin' && !t.id ? '<label><input type="checkbox" name="bawaan"> Jadikan template bawaan untuk semua guru</label>' : '') +
         '<div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Simpan</button></div></form>');
       $('#f-t', m.el).onsubmit = function (e) {
         e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); d.id = t.id; d.bawaan = !!d.bawaan;
         d.bagian = d.bagian.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return { nama: x.replace(/\s*\?$/, ''), wajib: !/\?$/.test(x) }; });
+        if (dariImpor) {
+          if (!d.nama.trim() || !d.bagian.length || d.bagian.length > 20 || d.bagian.some(function (bagian) { return !bagian.nama || bagian.nama.length > 100; })) return toast('Isi nama template dan 1–20 bagian. Nama bagian maksimal 100 karakter.', 'error');
+          if (new Set(d.bagian.map(function (bagian) { return bagian.nama.toLowerCase(); })).size !== d.bagian.length) return toast('Nama bagian tidak boleh sama.', 'error');
+        }
         aksi(e.submitter, function () { return API.panggil('tpl.simpan', d).then(function (r) { S.tpl = r; m.tutup(); gambar(r); toast('Template disimpan.', 'sukses'); }); });
+      };
+    };
+    var bukaImpor = function () {
+      var batasKb = 500;
+      var m = modal('<h2>Impor Template</h2><p>Pilih berkas Markdown (.md). Pakai satu tanda # untuk nama template dan dua tanda ## untuk setiap bagian. Akhiri judul bagian dengan ? jika opsional. Isi contoh tidak ikut diimpor.</p>' +
+        '<p><a href="assets/contoh-template-modul-ajar.md" download>Unduh Contoh Markdown</a></p><form id="f-impor"><div class="medan"><label for="berkas-template">Berkas Markdown (maks. ' + batasKb + ' KB)</label><input id="berkas-template" type="file" accept=".md" required></div>' +
+        '<div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Pratinjau</button></div></form>');
+      $('#f-impor', m.el).onsubmit = function (e) {
+        e.preventDefault();
+        var berkas = $('#berkas-template', m.el).files[0];
+        if (!berkas || !/\.md$/i.test(berkas.name)) return toast('Pilih berkas dengan ekstensi .md.', 'error');
+        if (berkas.size > batasKb * 1024) return toast('Ukuran berkas maksimal ' + batasKb + ' KB.', 'error');
+        aksi(e.submitter, function () { return berkas.text().then(function (teks) {
+          if (!m.el.isConnected || !el.isConnected) return;
+          var hasil = templateDariMarkdown(teks, berkas.name);
+          m.tutup(); form(hasil, true);
+        }); });
       };
     };
     el.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
+      if (b.id === 'b-impor') bukaImpor();
       if (b.id === 'b-baru') form({ id: '', nama: '', jenis: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', bagian: [{ nama: 'Identitas', wajib: true }] });
       if (b.dataset.ubah) form(cari(b.dataset.ubah));
       if (b.dataset.salin) { var t = cari(b.dataset.salin); form({ id: '', nama: t.nama + ' (salinan)', jenis: t.jenis, kurikulum: t.kurikulum, bagian: t.bagian }); }

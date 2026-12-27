@@ -12,6 +12,7 @@ var DEMO = (function () {
   }
   function reset() {
     dok = []; isi = {}; profilDok = {}; chat = []; kritik = []; n = 0; ModulManual.resetDemo();
+    TPL.length = 1;
     buat('d2', 'Contoh naskah artikel: Kertas Lipat untuk Pecahan', 'Artikel SINTA', 'APA 7', ['Abstrak dan Kata Kunci', 'Pendahuluan', 'Daftar Pustaka'], ['<p>Naskah contoh. Angka dan hasil diisi dari penelitian Anda.</p><p>Kata kunci: pecahan, media konkret, matematika SD</p>', '<p>[Perlu dikonfirmasi: latar belakang penelitian]</p>', '<p>[Perlu dikonfirmasi: daftar pustaka]</p>']);
     buat('d1', 'Modul Ajar Matematika Kelas 4 - Pecahan Senilai', 'Modul Ajar', 'Kurikulum Merdeka', TPL[0].bagian.map(function (b) { return b.nama; }), CONTOH_ISI);
     profilDok.d1 = { data: { prasarana: 'Kertas lipat.' } };
@@ -23,20 +24,25 @@ var DEMO = (function () {
     var d = dok.filter(function (x) { return x.id === id; })[0];
     var profil = profilDok[id] || {};
     return Object.assign({}, d, { data: Object.assign({ rekomendasi: REK, asumsi: ['1 JP = 35 menit (standar SD).'], guru: 'Guru Contoh' }, profil.data), alokasi: profil.alokasi || 70,
-      struktur: d.jenis === 'Modul Ajar' ? TPL[0].bagian : [], isi: JSON.parse(JSON.stringify(isi[id])), periksa: periksa(id) });
+      struktur: profil.struktur || (d.jenis === 'Modul Ajar' ? TPL[0].bagian : []), isi: JSON.parse(JSON.stringify(isi[id])), periksa: periksa(id) });
   }
   var J = { batas: 10, sisa: 10, terpakai: 0 };
+  function imporLokal() { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname); }
   function jalan(aksi, d) {
     var ok = function (x) { return { success: true, data: x }; };
     if (aksi === 'dok.daftar') return ok(dok.slice());
     if (aksi === 'tpl.daftar') return ok(TPL);
+    if (aksi === 'tpl.simpan' && imporLokal() && !d.id) {
+      TPL.push({ id: 'demo-tpl-' + (++n), milikSaya: true, nama: d.nama.trim(), jenis: d.jenis, kurikulum: d.kurikulum, bagian: d.bagian });
+      return ok(TPL);
+    }
     if (aksi === 'kritik.saya') return ok(kritik.slice());
     if (aksi === 'dok.buat') {
       var template = TPL.find(function (item) { return item.id === d.templateId; });
       if (!template) return { success: false, message: 'Template tidak tersedia di demo.' };
       var data = d.data, idBaru = 'x' + (++n), menitJp = Number(data.menitJp) || ({ SD: 35, SMP: 40 }[data.jenjang] || 45);
       buat(idBaru, template.jenis + ' ' + data.mapel + ' Kelas ' + data.kelas + ' - ' + data.materi, template.jenis, template.kurikulum, template.bagian.map(function (bagian) { return bagian.nama; }), []);
-      profilDok[idBaru] = { data: Object.assign({}, data, { asumsi: ['1 JP = ' + menitJp + ' menit.'] }), alokasi: (Number(data.jp) || 2) * menitJp };
+      profilDok[idBaru] = { data: Object.assign({}, data, { asumsi: ['1 JP = ' + menitJp + ' menit.'] }), alokasi: (Number(data.jp) || 2) * menitJp, struktur: template.bagian };
       return ok({ id: idBaru });
     }
     if (aksi === 'dok.ambil') return isi[d.id] ? ok(ambil(d.id)) : { success: false, message: 'Dokumen tidak ditemukan.' };
@@ -58,7 +64,7 @@ var DEMO = (function () {
     if (aksi === 'draf.mulai') { var id = d.id || 'd1'; if (d.sesi) { id = 'x' + (++n); buat(id, 'Modul Ajar contoh - Pecahan Senilai', 'Modul Ajar', 'Kurikulum Merdeka', TPL[0].bagian.map(function (b) { return b.nama; }), CONTOH_ISI); } else if (isi[id]) { isi[id].forEach(function (bagian, indeks) { bagian.konten = CONTOH_ISI[indeks] || ''; }); } return ok({ id: id, kelompok: 0, jatah: J }); }
     return { success: false, message: 'Fitur ini memerlukan kode akses dari Admin.' };
   }
-  return { reset: reset, jalan: jalan,
+  return { reset: reset, jalan: jalan, imporLokal: imporLokal,
     pencatatKritik: function () {
       var riwayat = kritik;
       return function (data) {

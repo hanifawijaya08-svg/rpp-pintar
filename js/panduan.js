@@ -44,9 +44,10 @@ H.panduan = {
         'Pilih <strong>Buka Editor</strong> untuk mulai menulis sendiri, atau <strong>Buat Draf dengan AI</strong> dan tunggu sampai draf terbuka di Editor.'
       ], 'buat') +
       topik('Asisten RPP', [
-        'Pilih contoh instruksi atau tulis kebutuhan Anda. Contoh: <em>Buat RPP IPA kelas 7 tentang perubahan wujud benda untuk 2 JP. Siswa bekerja dalam kelompok dan sekolah punya gelas ukur.</em> Tekan <strong>Kirim</strong>.',
-        'Baca <strong>Ringkasan Rencana</strong>. Pilih <strong>Ubah Rencana</strong> jika belum cocok, atau <strong>Setuju, Susun Draf</strong> untuk membuat draf.',
-        'Buka draf dan periksa hasilnya. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
+        'Pilih <strong>Mulai Terpandu</strong>. Contoh: Kurikulum Merdeka, Matematika kelas 4 SD, Pecahan Senilai, 2 JP. Isi kondisi kelas serta alat dan media bila perlu, tanpa data pribadi siswa.',
+        'Pilih <strong>Siapkan di Kolom Chat</strong>. Baca dan koreksi teksnya, lalu tekan <strong>Kirim</strong> untuk meminta rencana. Jika sudah punya instruksi, pilih <strong>Tulis Sendiri</strong>.',
+        'Baca <strong>Ringkasan Rencana</strong>. Bila perlu, klik <strong>Ubah Rencana</strong> dan isi hanya yang ingin diubah. Contoh: isi <strong>Waktu baru (JP)</strong> dengan 3 untuk mengubah 2 JP menjadi 3 JP. Klik <strong>Perbarui Rencana</strong>.',
+        'Periksa ringkasan hasil revisi. Draf baru dibuat setelah Anda menekan <strong>Setuju, Susun Draf</strong>. Tinjau draf di Editor. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
       ], 'asisten') +
       topik('Menyusun Modul Ajar Tanpa AI', [
         'Pilih <strong>Susun Manual</strong>, isi data dasar, lalu pilih <strong>Buka Editor</strong> untuk mengisi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',

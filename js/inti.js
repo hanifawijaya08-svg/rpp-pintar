@@ -89,6 +89,11 @@ var App = {
   mulai: function () {
     if (window.AiAkun) AiAkun.tangkap();
     window.addEventListener('hashchange', App.rute);
+    var jedaUkuranGoogle;
+    window.addEventListener('resize', function () {
+      clearTimeout(jedaUkuranGoogle);
+      jedaUkuranGoogle = setTimeout(App.ukuranTombolGoogle, 120);
+    });
     var lama = null; try { lama = JSON.parse(sessionStorage.getItem('rpp_boot')); } catch (e) { }
     if (API.token && lama) {                              // muat ulang tanpa menunggu server
       App.terapkan(lama);
@@ -120,15 +125,36 @@ var App = {
   },
   layarMasuk: function () {
     $('#modal-akar').innerHTML = '';
-    $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk">' + logo('masuk') + '<h1 class="tulisan">MODUL AJAR<span>GURU</span></h1><p class="slogan">PANDUAN &amp; INSPIRASI MENGAJAR</p>' +
-      '<p class="redup">Asisten penyusunan RPP dan Modul Ajar untuk guru</p><div id="tombol-google"><span class="redup kecil">Menyiapkan tombol Google…</span></div>' +
-      '<div class="kotak kecil">Nama, email Gmail, dan profil mengajar Anda dipakai untuk menyusun dokumen. Isi dokumen tersimpan di Google Sheets milik pengelola aplikasi, dan bagian yang disusun AI dikirim ke penyedia AI. Jangan memasukkan data pribadi siswa. Kotak masuk email Anda tidak dibaca.</div>' +
-      '<button class="tombol lebar" id="btn-wa">' + ik('chat') + ' Chat WA Admin</button><button class="tombol lebar" id="btn-demo">Coba Demo</button><button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button></div></div>';
+    $('#app').innerHTML = '<main class="halaman-masuk">' +
+      '<video class="video-masuk" id="video-masuk" muted loop playsinline preload="none" aria-hidden="true" poster="assets/latar-login.webp" src="assets/latar-login.mp4"></video>' +
+      '<div class="susun-masuk"><section class="cerita-masuk" aria-labelledby="judul-masuk">' +
+      '<div class="merek-masuk"><img src="assets/logo.png" alt=""><span>RPP Pintar</span></div>' +
+      '<h1 id="judul-masuk">Siapkan RPP dan Modul Ajar sesuai kebutuhan kelas.</h1>' +
+      '<p>Mulai dari template atau ceritakan kebutuhan kelas Anda ke Asisten RPP. RPP Pintar membantu menyiapkan draf yang bisa Anda sunting sebelum digunakan.</p>' +
+      '<ul class="manfaat-masuk"><li>' + ik('kotak') + ' Pilih template sesuai kurikulum.</li><li>' + ik('chat') + ' Susun draf dari instruksi Anda.</li><li>' + ik('dok') + ' Tinjau, simpan, dan unduh dokumen.</li></ul>' +
+      '</section><section class="panel-masuk" aria-labelledby="judul-panel-masuk">' +
+      '<span class="badge biru">AKUN GURU &amp; ADMIN</span><h2 id="judul-panel-masuk">Masuk ke RPP Pintar</h2><p class="redup">Gunakan akun Google. Jika diminta, aktifkan akun dengan kode dari Admin.</p>' +
+      '<div id="tombol-google"><span class="redup kecil">Menyiapkan tombol Google…</span></div>' +
+      '<div class="opsi-masuk"><button class="tombol" id="btn-demo" type="button">Coba Demo</button><button class="tombol" id="btn-panduan" type="button">' + ik('panduan') + ' Panduan Masuk</button></div>' +
+      '<button class="tombol bantuan-masuk" id="btn-wa" type="button">' + ik('chat') + ' Chat WA Admin</button>' +
+      '<details class="privasi-masuk"><summary>Bagaimana data saya digunakan?</summary><p>Nama, email Gmail, dan profil mengajar dipakai untuk menyusun dokumen. Isi dokumen tersimpan di Google Sheets milik pengelola, dan bagian yang disusun AI dikirim ke penyedia AI. Jangan masukkan data pribadi siswa. Kotak masuk email Anda tidak dibaca.</p></details>' +
+      '</section><div class="kontrol-masuk"><button class="tombol" id="kontrol-video-masuk" type="button">Putar animasi latar</button></div></div></main>';
     $('#btn-wa').onclick = App.chatWa;
     $('#btn-demo').onclick = App.mulaiDemo;
     $('#btn-panduan').onclick = H.panduan.bukaMasuk;
+    App.siapkanLatarMasuk();
     API.panggil('publik.info').then(function (i) { App.clientId = i.clientId; App.tombolGoogle(); })
       .catch(function (e) { var t = $('#tombol-google'); if (t) t.innerHTML = '<span class="kotak bahaya kecil">' + esc(e.message) + '</span>'; });
+  },
+  siapkanLatarMasuk: function () {
+    var video = $('#video-masuk'), kontrol = $('#kontrol-video-masuk');
+    var sinkron = function () { kontrol.textContent = video.paused ? 'Putar animasi latar' : 'Jeda animasi latar'; };
+    var putar = function () { video.play().catch(sinkron); };
+    video.addEventListener('play', sinkron);
+    video.addEventListener('pause', sinkron);
+    video.addEventListener('error', function () { kontrol.hidden = true; });
+    kontrol.onclick = function () { if (video.paused) putar(); else video.pause(); };
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) putar();
   },
   muatGis: function () {
     if (window.google && google.accounts) return Promise.resolve();
@@ -141,14 +167,23 @@ var App = {
     App.muatGis().then(function () {
       var t = $('#tombol-google'); if (!t) return;
       if (!App.clientId) { t.innerHTML = '<span class="kotak awas kecil">GOOGLE_CLIENT_ID belum diisi di server.</span>'; return; }
-      t.innerHTML = '';
       google.accounts.id.initialize({ client_id: App.clientId, callback: function (r) {
         API.panggil('auth.google', { idToken: r.credential }).then(function (h) {
           API.token = h.token; sessionStorage.setItem('rpp_token', h.token); App.terapkan(h.boot);
         }).catch(function (e) { toast(e.message, 'error'); });
       } });
-      google.accounts.id.renderButton(t, { theme: 'filled_blue', size: 'large', text: 'signin_with', width: 320, locale: 'id' });
+      t.dataset.googleSiap = 'true';
+      App.ukuranTombolGoogle();
     }).catch(function (e) { toast(e.message, 'error'); });
+  },
+  ukuranTombolGoogle: function () {
+    var tempat = $('#tombol-google[data-google-siap]');
+    if (!tempat) return;
+    var lebar = Math.min(320, tempat.clientWidth);
+    if (!lebar || tempat.dataset.googleLebar === String(lebar)) return;
+    tempat.replaceChildren();
+    google.accounts.id.renderButton(tempat, { theme: 'filled_blue', size: 'large', text: 'signin_with', width: lebar, locale: 'id' });
+    tempat.dataset.googleLebar = String(lebar);
   },
   chatWa: function () {
     var lama = Demo; Demo = false;
@@ -189,15 +224,23 @@ var App = {
     return m;
   },
   kerangka: function () {
-    var tautan = function (kelas) { return App.menu().map(function (x) { return '<a class="' + kelas + '" data-nav="' + x[0] + '" href="#/' + x[0] + '">' + ik(x[2]) + '<span>' + (kelas ? x[1] : { asisten: 'Asisten', sinta: 'SINTA', kritik: 'Saran', profil: 'Profil' }[x[0]] || x[1]) + '</span></a>'; }).join(''); };
-    $('#app').innerHTML = '<nav class="samping"><div class="merek"><img src="assets/logo.png" alt=""><div>' + esc(CONFIG.NAMA) + '<small>Panduan &amp; Inspirasi Mengajar</small></div></div>' +
-      '<a class="tombol utama lebar" href="#/buat" style="margin-bottom:8px">' + ik('tambah') + ' Buat RPP Baru</a>' + tautan('nav') + '</nav>' +
-      (Demo ? '<div class="pita">Mode Demo. Data contoh, tidak tersimpan.<button class="tombol mini utama" id="btn-minta">Minta Kode Akses</button><button class="tombol mini" id="btn-keluar-demo">Keluar Demo</button></div>' : '') +
-      '<header class="atas"><div class="judul-app"><img src="assets/logo.png" alt="">' + esc(CONFIG.NAMA) + '</div><span class="redup surel">' + esc(S.me.email) + '</span><span class="badge biru">' + esc(S.me.peran) + '</span>' +
-      '<button class="avatar" id="avatar" title="Profil"></button><button class="tombol mini" id="btn-logout" title="Keluar">' + ik('keluar') + '</button></header>' +
-      '<main class="isi" id="isi"></main><nav class="bawah">' + tautan('') + '</nav>';
+    var menu = App.menu(), buat = ['buat', 'Buat RPP Baru', 'tambah'];
+    var singkat = { buat: 'Buat RPP', asisten: 'Asisten', sinta: 'SINTA', kritik: 'Saran', profil: 'Profil' };
+    var tautan = function (item, kelas, ringkas) {
+      return '<a class="' + kelas + '" data-nav="' + item[0] + '" href="#/' + item[0] + '"' + (ringkas ? ' aria-label="' + esc(item[1]) + '"' : '') + '>' +
+        ik(item[2]) + '<span>' + esc((ringkas && singkat[item[0]]) || item[1]) + '</span></a>';
+    };
+    var urutanHp = ['beranda', 'buat', 'asisten', 'panduan'];
+    var menuHp = urutanHp.map(function (id) { return id === 'buat' ? buat : menu.find(function (item) { return item[0] === id; }); })
+      .concat(menu.filter(function (item) { return !urutanHp.includes(item[0]); }));
+    $('#app').innerHTML = '<div class="kerangka-app"><nav class="samping" aria-label="Menu utama"><div class="merek"><img src="assets/logo.png" alt=""><div>' + esc(CONFIG.NAMA) + '<small>Panduan &amp; Inspirasi Mengajar</small></div></div>' +
+      tautan(buat, 'tombol utama lebar buat-baru') + menu.map(function (item) { return tautan(item, 'nav'); }).join('') + '</nav><div class="ruang-app">' +
+      '<header class="atas"><a href="#/beranda" class="judul-app"><img src="assets/logo.png" alt=""><span>' + esc(CONFIG.NAMA) + '</span></a><span class="redup surel">' + esc(S.me.email) + '</span><span class="badge biru peran-app">' + esc(S.me.peran) + '</span>' +
+      (Demo ? '' : '<button class="avatar" id="avatar" type="button" aria-label="Buka profil" title="Profil"></button>') + '<button class="tombol tombol-keluar" id="btn-logout" type="button" aria-label="Keluar" title="Keluar">' + ik('keluar') + '</button></header>' +
+      (Demo ? '<div class="pita"><span><strong>Mode Demo</strong> · Data contoh tidak tersimpan.</span><div class="baris"><button class="tombol mini utama" id="btn-minta">Minta Kode Akses</button><button class="tombol mini" id="btn-keluar-demo">Keluar Demo</button></div></div>' : '') +
+      '<main class="isi" id="isi"></main><nav class="bawah" aria-label="Menu utama di HP">' + menuHp.map(function (item) { return tautan(item, '', true); }).join('') + '</nav></div></div>';
     App.gambarAvatar();
-    $('#avatar').onclick = function () { if (!Demo) location.hash = '#/profil'; };
+    if (!Demo) $('#avatar').onclick = function () { location.hash = '#/profil'; };
     $('#btn-logout').onclick = function () { App.keluar(); };
     if (Demo) { $('#btn-minta').onclick = App.chatWa; $('#btn-keluar-demo').onclick = function () { App.keluar(); }; }
   },
@@ -211,7 +254,17 @@ var App = {
     if (!H[nama] || (nama === 'admin' && S.me.peran !== 'Admin') || (Demo && /^(profil|kritik|admin)$/.test(nama))) nama = 'beranda';
     if (H.editor.keluar) H.editor.keluar();
     $('#modal-akar').innerHTML = '';
-    $$('[data-nav]').forEach(function (a) { a.classList.toggle('aktif', a.dataset.nav === nama); });
+    $$('[data-nav]').forEach(function (a) {
+      var aktif = a.dataset.nav === nama;
+      a.classList.toggle('aktif', aktif);
+      if (aktif) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    var navHp = $('.bawah'), aktifHp = $('.bawah .aktif');
+    if (aktifHp && navHp.clientWidth) {
+      var awal = aktifHp.offsetLeft, akhir = awal + aktifHp.offsetWidth;
+      if (awal < navHp.scrollLeft) navHp.scrollLeft = awal;
+      else if (akhir > navHp.scrollLeft + navHp.clientWidth) navHp.scrollLeft = akhir - navHp.clientWidth;
+    }
     var el = document.createElement('div'); $('#isi').replaceChildren(el); window.scrollTo(0, 0);
     H[nama].render(el, b[1]);
   },

@@ -106,9 +106,10 @@ function kartuRencana(r, tombol, dokId) {
     (dokId ? '<a class="tombol" href="#/editor/' + esc(dokId) + '">Buka draf</a>' : tombol ? '<div class="baris"><button class="tombol utama" data-a="setuju">Setuju, Susun Draf</button><button class="tombol" data-a="ubah">Ubah Rencana</button></div>' : '') + '</div>';
 }
 H.asisten = { sesi: null, render: function (el) {
+  el.classList.add('layar-asisten');
   el.innerHTML = '<div class="obrolan"><div class="baris antara"><h1>Asisten RPP</h1><span class="badge biru" id="sisa"></span></div><div class="baris"><span class="redup kecil">Contoh instruksi:</span>' +
     CONTOH.map(function (c, i) { return '<button class="chip" data-c="' + i + '">' + c[0] + '</button>'; }).join('') + '<button class="chip" data-baru>+ Percakapan baru</button></div><div id="pesan" style="display:flex;flex-direction:column;gap:12px"></div></div>' +
-    '<div class="kirim-bawah"><form id="f-chat"><textarea id="teks" placeholder="Tulis instruksi: mapel, kelas, materi, JP, kondisi kelas…" maxlength="12000"></textarea><button class="tombol utama">Kirim</button></form></div>';
+    '<div class="kirim-bawah"><form id="f-chat"><textarea id="teks" aria-label="Instruksi untuk Asisten RPP" placeholder="Tulis instruksi: mapel, kelas, materi, JP, kondisi kelas…" maxlength="12000"></textarea><button class="tombol utama">Kirim</button></form></div>';
   var pesan = [], self = this;
   var gambar = function () {
     if (S.jatah) $('#sisa', el).textContent = 'Sisa jatah AI bersama: ' + S.jatah.sisa + ' / ' + S.jatah.batas;
@@ -130,7 +131,7 @@ H.asisten = { sesi: null, render: function (el) {
     e.preventDefault(); var t = $('#teks', el).value.trim(); if (!t) return;
     aksi(e.submitter, function () {
       pesan.push({ pengirim: 'guru', pesan: t }, { pengirim: 'asisten', pesan: 'Sedang membaca instruksi Anda…' }); gambar(); $('#teks', el).value = '';
-      return API.panggil('agen.kirim', { sesi: self.sesi, pesan: t }).then(function (h) { self.sesi = h.sesi; pesan = h.pesan; S.jatah = h.jatah; gambar(); window.scrollTo(0, document.body.scrollHeight); })
+      return API.panggil('agen.kirim', { sesi: self.sesi, pesan: t }).then(function (h) { self.sesi = h.sesi; pesan = h.pesan; S.jatah = h.jatah; gambar(); if (el.isConnected) window.scrollTo(0, document.body.scrollHeight); })
         .catch(function (er) { pesan.splice(-2); gambar(); $('#teks', el).value = t; throw er; });
     });
   };

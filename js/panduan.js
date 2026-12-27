@@ -50,6 +50,7 @@ H.panduan = {
       ], 'asisten') +
       topik('Menyusun Modul Ajar Tanpa AI', [
         'Pilih <strong>Susun Manual</strong>, isi data dasar, lalu pilih <strong>Buka Editor</strong> untuk mengisi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',
+        'Klik <strong>Lihat Petunjuk</strong> di bawah judul bagian. Panduan mengikuti bagian yang sedang dibuka dan kurikulum (Kurikulum Merdeka atau K13). Petunjuk tidak masuk ke naskah atau hasil cetak, dan tidak mengisi bagian wajib.',
         'Buka <strong>Periksa Modul</strong> untuk melihat bagian wajib yang kosong dan penanda seperti [NAMA_SEKOLAH]. Klik temuan untuk membuka bagian tersebut. Pemeriksaan ini tidak menggunakan AI atau token.',
         'Jika ada yang terlewat, pengingat akan muncul sebentar. Jika belum diperbaiki, pengingat bisa muncul lagi setelah tiga menit. Pilih <strong>Buka bagian</strong> untuk memperbaiki, atau <strong>Tutup pengingat</strong> jika ingin melanjutkan pekerjaan.',
         'Pilih <strong>Mode Mengajar</strong> untuk melihat ringkasan tujuan, alat dan media, serta urutan kegiatan. Isi ringkasan diambil dari modul tanpa AI. Pilih tombol di ringkasan untuk membaca bagian lengkapnya.',

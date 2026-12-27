@@ -57,8 +57,21 @@ var DEMO = (function () {
     if (aksi === 'dok.setujui') { dok.forEach(function (x) { if (x.id === d.id) x.status = 'Selesai'; }); return ok(ambil(d.id)); }
     if (aksi === 'agen.riwayat') return ok({ sesi: 'demo', pesan: chat.slice() });
     if (aksi === 'agen.kirim') {
-      chat.push({ pengirim: 'guru', pesan: d.pesan }, { pengirim: 'asisten', pesan: 'Ini jawaban contoh yang sudah disiapkan. Di versi penuh, rencana mengikuti instruksi Anda.', rencana: {
-        format: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', templateNama: TPL[0].nama, total: 70, menit: { pendahuluan: 10, inti: 50, penutup: 10 }, data: { jp: 2, kondisi: '28 siswa', prasarana: 'tanpa proyektor' }, asumsi: ['1 JP = 35 menit (standar SD).'], isian: ['[NAMA_SEKOLAH]', '[CP/ATP_RESMI]'], rekomendasi: REK } });
+      if (d.sesi === 'baru') chat = [];
+      var awal = { format: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', templateNama: TPL[0].nama, total: 70, menit: { pendahuluan: 10, inti: 50, penutup: 10 }, data: { jp: 2, kondisi: '28 siswa', prasarana: 'tanpa proyektor' }, asumsi: ['1 JP = 35 menit (standar SD).'], isian: ['[NAMA_SEKOLAH]', '[CP/ATP_RESMI]'], rekomendasi: REK };
+      var sebelumnya = chat.filter(function (pesan) { return pesan.rencana; }).pop();
+      var ubah = sebelumnya && /^Perbarui rencana terakhir:\n/.test(d.pesan);
+      var rencana = ubah ? JSON.parse(JSON.stringify(sebelumnya.rencana)) : awal;
+      if (ubah) {
+        var waktu = /^Waktu baru: (\d{1,2}) JP\./m.exec(d.pesan), media = /^Alat & Media baru: (.+)$/m.exec(d.pesan);
+        if (waktu && Number(waktu[1]) >= 1 && Number(waktu[1]) <= 20) {
+          rencana.data.jp = Number(waktu[1]); rencana.total = rencana.data.jp * 35;
+          var tepi = Math.round(rencana.total / 7);
+          rencana.menit = { pendahuluan: tepi, inti: rencana.total - 2 * tepi, penutup: tepi };
+        }
+        if (media) rencana.data.prasarana = media[1].slice(0, 300);
+      }
+      chat.push({ pengirim: 'guru', pesan: d.pesan }, { pengirim: 'asisten', pesan: ubah ? 'Rencana contoh sudah diperbarui. Periksa perubahannya sebelum menyusun draf.' : 'Ini jawaban contoh yang sudah disiapkan. Di versi penuh, rencana mengikuti instruksi Anda.', rencana: rencana });
       return ok({ sesi: 'demo', pesan: chat.slice(), jatah: J });
     }
     if (aksi === 'draf.mulai') { var id = d.id || 'd1'; if (d.sesi) { id = 'x' + (++n); buat(id, 'Modul Ajar contoh - Pecahan Senilai', 'Modul Ajar', 'Kurikulum Merdeka', TPL[0].bagian.map(function (b) { return b.nama; }), CONTOH_ISI); } else if (isi[id]) { isi[id].forEach(function (bagian, indeks) { bagian.konten = CONTOH_ISI[indeks] || ''; }); } return ok({ id: id, kelompok: 0, jatah: J }); }

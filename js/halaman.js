@@ -133,47 +133,193 @@ var CONTOH = [
   ['Ubah RPP', 'Saya ingin mengubah durasi menjadi 3 JP dan memakai metode diskusi kelompok.'],
   ['Audit RPP', 'Tolong audit RPP berikut, cek keselarasan tujuan, kegiatan, dan asesmen:\n\n(tempel RPP di sini)']
 ];
-function kartuRencana(r, tombol, dokId) {
+function kartuRencana(r, tombol, dokId, perubahan, revisi) {
   var b = [['Format', r.format], ['Kurikulum', r.kurikulum], ['Template', r.templateNama], ['JP dan total menit', r.data.jp + ' JP (' + r.total + ' menit)'],
-    ['Pendahuluan / Inti / Penutup', r.menit.pendahuluan + ' / ' + r.menit.inti + ' / ' + r.menit.penutup + ' menit'], ['Kondisi kelas', [r.data.kondisi, r.data.prasarana].filter(Boolean).join('; ') || 'Belum disebut'],
+    ['Pendahuluan / Inti / Penutup', r.menit.pendahuluan + ' / ' + r.menit.inti + ' / ' + r.menit.penutup + ' menit'], ['Kondisi kelas', r.data.kondisi || 'Belum disebut'], ['Alat & Media', r.data.prasarana || 'Belum disebut'],
     ['Asumsi', r.asumsi.join(' ') || '-'], ['Isian yang belum ada', r.isian.join(', ') || '-']];
-  return '<div class="rencana"><h3>Ringkasan Rencana</h3><dl>' + b.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
+  return '<div class="rencana"><h3 tabindex="-1">Ringkasan Rencana</h3>' + (perubahan ? '<p class="kotak" role="status">' + esc(perubahan) + '</p>' : '') + '<dl>' + b.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +
     '<div class="kotak"><strong>Rekomendasi Pendampingan</strong><ul>' + r.rekomendasi.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
-    (dokId ? '<a class="tombol" href="#/editor/' + esc(dokId) + '">Buka draf</a>' : tombol ? '<div class="baris"><button class="tombol utama" data-a="setuju">Setuju, Susun Draf</button><button class="tombol" data-a="ubah">Ubah Rencana</button></div>' : '') + '</div>';
+    (dokId ? '<a class="tombol" href="#/editor/' + esc(dokId) + '">Buka draf</a>' : tombol ? revisi ? kartuRevisiRencana(r, revisi) :
+      '<div class="baris"><button class="tombol utama" type="button" data-a="setuju">Setuju, Susun Draf</button><button class="tombol" type="button" data-a="ubah">Ubah Rencana</button></div>' : '') + '</div>';
+}
+function kartuRevisiRencana(r, revisi) {
+  return '<form id="f-revisi-rencana" aria-labelledby="judul-revisi-rencana"><h4 id="judul-revisi-rencana">Apa yang ingin diubah?</h4>' +
+    '<p class="redup">Isi yang ingin diubah saja. Jika dibiarkan kosong, bagian itu tetap. Memperbarui rencana belum membuat draf.</p>' +
+    '<div class="grid2"><div class="medan"><label for="revisi-jp">Waktu baru (JP)</label><p id="revisi-jp-lama" class="kecil redup">Saat ini: ' + esc(r.data.jp) + ' JP</p>' +
+    '<input id="revisi-jp" name="jp" type="number" min="1" max="20" value="' + esc(revisi.jp) + '" aria-describedby="revisi-jp-lama" placeholder="Contoh: 3"></div>' +
+    '<div class="medan"><label for="revisi-media">Alat &amp; Media baru</label><p id="revisi-media-lama" class="kecil redup">Saat ini: ' + esc(r.data.prasarana || 'Belum disebut') + '</p>' +
+    '<textarea id="revisi-media" name="prasarana" maxlength="300" aria-describedby="revisi-media-lama" placeholder="Contoh: kertas lipat, tanpa proyektor">' + esc(revisi.prasarana) + '</textarea></div></div>' +
+    '<div class="baris"><button class="tombol utama" type="submit">Perbarui Rencana</button><button class="tombol" type="button" data-a="batal-revisi">Batal</button></div>' +
+    '<p class="kecil redup">Untuk perubahan lain, tuliskan permintaan Anda di kolom chat.</p></form>';
+}
+function teksRevisiRencana(lama, revisi) {
+  var jp = Number(revisi.jp), media = revisi.prasarana.trim().replace(/\s+/g, ' '), baris = [];
+  if (Number.isInteger(jp) && jp >= 1 && jp <= 20 && jp !== Number(lama.data.jp)) baris.push('Waktu baru: ' + jp + ' JP. Sesuaikan menit setiap tahap.');
+  if (media && media !== String(lama.data.prasarana || '').trim().replace(/\s+/g, ' ')) baris.push('Alat & Media baru: ' + media);
+  return baris.length ? ['Perbarui rencana terakhir:', ...baris, 'Pertahankan rincian lain yang tidak perlu berubah. Tampilkan ringkasan rencana yang baru.'].join('\n') : '';
+}
+function perubahanRencana(lama, baru, dariFormulir) {
+  if (!lama) return '';
+  var bagian = [], mediaLama = lama.data.prasarana || 'Belum disebut', mediaBaru = baru.data.prasarana || 'Belum disebut';
+  if (Number(lama.data.jp) !== Number(baru.data.jp)) bagian.push('Waktu: ' + lama.data.jp + ' JP → ' + baru.data.jp + ' JP');
+  if (mediaLama !== mediaBaru) bagian.push('Alat & Media: ' + mediaLama + ' → ' + mediaBaru);
+  return bagian.length ? 'Perubahan dari rencana sebelumnya: ' + bagian.join(' · ') : dariFormulir ? 'Waktu dan Alat & Media belum berubah. Periksa ringkasan sebelum menyetujui.' : '';
+}
+function teksAsistenTerpandu(data) {
+  var rapikan = function (nilai) { return String(nilai || '').trim().replace(/\s+/g, ' '); };
+  var mapel = rapikan(data.mapel), kelas = rapikan(data.kelas), materi = rapikan(data.materi), jp = Number(data.jp);
+  if (!mapel || !kelas || !materi || !Number.isInteger(jp) || jp < 1 || jp > 20) return '';
+  var k13 = data.kurikulum === 'K13';
+  var baris = [k13 ? 'Bantu saya menyusun RPP Kurikulum 2013 (K13).' : 'Bantu saya menyusun Modul Ajar Kurikulum Merdeka.',
+    'Mata pelajaran: ' + mapel, 'Jenjang dan kelas: ' + data.jenjang + ', kelas ' + kelas, 'Materi pokok: ' + materi, 'Alokasi waktu: ' + jp + ' JP'];
+  var kondisi = rapikan(data.kondisi), prasarana = rapikan(data.prasarana);
+  if (kondisi) baris.push('Kondisi kelas: ' + kondisi);
+  if (prasarana) baris.push('Alat dan prasarana: ' + prasarana);
+  return baris.join('\n');
 }
 H.asisten = { sesi: null, render: function (el) {
   el.classList.add('layar-asisten');
-  el.innerHTML = '<div class="obrolan"><div class="baris antara"><h1>Asisten RPP</h1><span class="badge biru" id="sisa"></span></div><div class="baris"><span class="redup kecil">Contoh instruksi:</span>' +
+  var profil = S.me || {};
+  el.innerHTML = '<div class="obrolan"><div class="baris antara"><h1>Asisten RPP</h1><span class="badge biru" id="sisa"></span></div>' +
+    '<div class="kartu"><h2>Bagaimana Anda ingin memulai?</h2><p class="redup">Gunakan formulir singkat atau langsung tulis instruksi Anda.</p><div class="baris">' +
+    '<button class="tombol utama" type="button" id="b-asisten-terpandu" aria-expanded="false" aria-controls="panel-asisten-terpandu">Mulai Terpandu</button>' +
+    '<button class="tombol" type="button" id="b-asisten-tulis">Tulis Sendiri</button></div></div>' +
+    '<section class="kartu" id="panel-asisten-terpandu" aria-labelledby="judul-asisten-terpandu" hidden><h2 id="judul-asisten-terpandu">Siapkan Instruksi</h2>' +
+    '<p class="redup">Isi data berikut. Instruksi bisa dikoreksi dan baru dikirim ke AI saat Anda menekan <strong>Kirim</strong> di kolom chat.</p>' +
+    '<form id="f-asisten-terpandu"><div class="grid2"><div class="medan"><label for="terpandu-kurikulum">Kurikulum</label><select id="terpandu-kurikulum" name="kurikulum">' + opsi(['Kurikulum Merdeka', 'K13']) + '</select></div>' +
+    '<div class="medan"><label for="terpandu-jenjang">Jenjang</label><select id="terpandu-jenjang" name="jenjang">' + opsi(['SD', 'SMP', 'SMA', 'SMK'], profil.jenjang) + '</select></div>' +
+    '<div class="medan"><label for="terpandu-mapel">Mata pelajaran</label><input id="terpandu-mapel" name="mapel" maxlength="100" value="' + esc(profil.mapel) + '" required></div>' +
+    '<div class="medan"><label for="terpandu-kelas">Kelas</label><input id="terpandu-kelas" name="kelas" maxlength="30" value="' + esc(profil.kelas) + '" required></div>' +
+    '<div class="medan"><label for="terpandu-materi">Materi pokok</label><input id="terpandu-materi" name="materi" maxlength="200" required></div>' +
+    '<div class="medan"><label for="terpandu-jp">Jumlah jam pelajaran (JP)</label><input id="terpandu-jp" name="jp" type="number" min="1" max="20" value="2" required></div>' +
+    '<div class="medan"><label for="terpandu-kondisi">Kondisi kelas (opsional)</label><textarea id="terpandu-kondisi" name="kondisi" maxlength="300" aria-describedby="terpandu-privasi"></textarea><small id="terpandu-privasi" class="redup">Cukup gambaran umum. Jangan tulis nama atau data pribadi siswa.</small></div>' +
+    '<div class="medan"><label for="terpandu-prasarana">Alat dan prasarana (opsional)</label><textarea id="terpandu-prasarana" name="prasarana" maxlength="300" placeholder="Contoh: kertas lipat, tanpa proyektor"></textarea></div></div>' +
+    '<div class="baris kanan"><button class="tombol utama" type="submit">Siapkan di Kolom Chat</button></div></form></section>' +
+    '<div class="baris"><span class="redup kecil">Contoh instruksi:</span>' +
     CONTOH.map(function (c, i) { return '<button class="chip" data-c="' + i + '">' + c[0] + '</button>'; }).join('') + '<button class="chip" data-baru>+ Percakapan baru</button></div><div id="pesan" style="display:flex;flex-direction:column;gap:12px"></div></div>' +
     '<div class="kirim-bawah"><form id="f-chat"><textarea id="teks" aria-label="Instruksi untuk Asisten RPP" placeholder="Tulis instruksi: mapel, kelas, materi, JP, kondisi kelas…" maxlength="12000"></textarea><button class="tombol utama">Kirim</button></form></div>';
-  var pesan = [], self = this;
+  var pesan = [], self = this, revisi = null, menunggu = true;
+  var panelTerpandu = $('#panel-asisten-terpandu', el), tombolTerpandu = $('#b-asisten-terpandu', el), kolomChat = $('#teks', el);
+  function bukaTerpandu(buka) {
+    panelTerpandu.hidden = !buka;
+    tombolTerpandu.setAttribute('aria-expanded', String(buka));
+  }
+  tombolTerpandu.onclick = function () {
+    bukaTerpandu(panelTerpandu.hidden);
+    if (!panelTerpandu.hidden) $('#terpandu-kurikulum', el).focus();
+  };
+  $('#b-asisten-tulis', el).onclick = function () { bukaTerpandu(false); kolomChat.focus(); };
+  $('#f-asisten-terpandu', el).onsubmit = function (e) {
+    e.preventDefault();
+    var teks = teksAsistenTerpandu(Object.fromEntries(new FormData(e.target)));
+    if (!teks) return toast('Isi mata pelajaran, kelas, materi pokok, dan jumlah JP antara 1–20.', 'error');
+    var isiAwal = kolomChat.value;
+    var ganti = function () {
+      if (!el.isConnected || kolomChat.value !== isiAwal) return;
+      kolomChat.value = teks;
+      bukaTerpandu(false);
+      kolomChat.focus();
+      toast('Instruksi siap. Periksa atau ubah dulu sebelum menekan Kirim.');
+    };
+    if (isiAwal.trim() && isiAwal !== teks) return tanya('Ganti teks yang belum dikirim dengan instruksi dari formulir?', 'Ganti Teks').then(function (ya) { if (ya) ganti(); });
+    ganti();
+  };
   var gambar = function () {
     if (S.jatah) $('#sisa', el).textContent = 'Sisa jatah AI bersama: ' + S.jatah.sisa + ' / ' + S.jatah.batas;
-    var akhir = -1; pesan.forEach(function (p, i) { if (p.rencana) akhir = i; });
+    var sebelumnya = null;
     $('#pesan', el).innerHTML = pesan.length ? pesan.map(function (p, i) {
-      return '<div class="gelembung ' + (p.pengirim === 'guru' ? 'guru' : '') + '"><div class="kecil redup">' + (p.pengirim === 'guru' ? 'Anda' : 'Asisten RPP') + '</div>' + esc(p.pesan) + (p.rencana ? kartuRencana(p.rencana, i === akhir, p.dokumenId) : '') + '</div>';
+      var kartu = '';
+      if (p.rencana) {
+        var dariFormulir = i > 0 && /^Perbarui rencana terakhir:/.test(pesan[i - 1].pesan);
+        kartu = kartuRencana(p.rencana, !menunggu && i === pesan.length - 1, p.dokumenId, perubahanRencana(sebelumnya, p.rencana, dariFormulir), revisi);
+        sebelumnya = p.rencana;
+      }
+      return '<div class="gelembung ' + (p.pengirim === 'guru' ? 'guru' : '') + '"><div class="kecil redup">' + (p.pengirim === 'guru' ? 'Anda' : 'Asisten RPP') + '</div>' + esc(p.pesan) + kartu + '</div>';
     }).join('') : '<div class="gelembung">Halo. Tuliskan RPP atau Modul Ajar yang Anda perlukan. Sebutkan juga kondisi anak didik dan prasarana di kelas, tanpa nama siswa. Draf baru saya susun setelah Anda menyetujui rencananya.</div>';
+    var formulirRevisi = $('#f-revisi-rencana', el);
+    if (formulirRevisi) formulirRevisi.onsubmit = function (e) {
+      e.preventDefault();
+      if (menunggu) return;
+      revisi = Object.fromEntries(new FormData(formulirRevisi));
+      var teks = teksRevisiRencana(pesan[pesan.length - 1].rencana, revisi);
+      if (!teks) return toast('Isi waktu baru atau alat dan media yang berbeda dari rencana saat ini.', 'error');
+      return kirimInstruksi(e.submitter, teks, true);
+    };
   };
+  function kirimInstruksi(tombol, teks, dariRevisi) {
+    if (!teks || menunggu) return;
+    menunggu = true;
+    return aksi(tombol, function () {
+      if (!dariRevisi) kolomChat.value = '';
+      pesan.push({ pengirim: 'guru', pesan: teks }, { pengirim: 'asisten', pesan: dariRevisi ? 'Sedang memperbarui rencana…' : 'Sedang membaca instruksi Anda…' });
+      gambar();
+      return API.panggil('agen.kirim', { sesi: self.sesi, pesan: teks }).then(function (h) {
+        if (!el.isConnected) return;
+        self.sesi = h.sesi; pesan = h.pesan; S.jatah = h.jatah; revisi = null; menunggu = false;
+        gambar();
+        var judul = $$('#pesan .rencana h3', el).pop();
+        if (dariRevisi && pesan.length && pesan[pesan.length - 1].rencana && judul) judul.focus();
+        else window.scrollTo(0, document.body.scrollHeight);
+      }, function (er) {
+        pesan.splice(-2); menunggu = false;
+        if (!dariRevisi && !kolomChat.value) kolomChat.value = teks;
+        if (el.isConnected) { gambar(); if (dariRevisi) $('#revisi-jp', el).focus(); }
+        throw er;
+      });
+    });
+  }
   gambar();
-  API.panggil('agen.riwayat', { sesi: this.sesi }).then(function (h) { self.sesi = h.sesi; pesan = h.pesan; gambar(); }).catch(function (e) { toast(e.message, 'error'); });
+  API.panggil('agen.riwayat', { sesi: this.sesi }).then(function (h) {
+    if (!el.isConnected) return;
+    self.sesi = h.sesi; pesan = h.pesan;
+  }).catch(function (e) { if (el.isConnected) toast(e.message, 'error'); }).finally(function () {
+    menunggu = false; if (el.isConnected) gambar();
+  });
   el.onclick = function (e) {
     var c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]');
     if (c) { $('#teks', el).value = CONTOH[c.dataset.c][1]; $('#teks', el).focus(); }
-    if (e.target.closest('[data-baru]')) { self.sesi = 'baru'; pesan = []; gambar(); }
-    if (a && a.dataset.a === 'ubah') { $('#teks', el).value = 'Ubah rencana: '; $('#teks', el).focus(); }
-    if (a && a.dataset.a === 'setuju') aksi(a, function () { return susunDraf({ sesi: self.sesi }, $('#pesan', el)); });
+    if (menunggu) return;
+    if (e.target.closest('[data-baru]')) { self.sesi = 'baru'; pesan = []; revisi = null; gambar(); }
+    if (a && a.dataset.a === 'ubah') { revisi = { jp: '', prasarana: '' }; gambar(); $('#revisi-jp', el).focus(); }
+    if (a && a.dataset.a === 'batal-revisi') { revisi = null; gambar(); $('[data-a="ubah"]', el).focus(); }
+    if (a && a.dataset.a === 'setuju' && !revisi) {
+      menunggu = true;
+      return aksi(a, function () { return susunDraf({ sesi: self.sesi }, $('#pesan', el)).finally(function () { menunggu = false; }); });
+    }
   };
   $('#f-chat', el).onsubmit = function (e) {
-    e.preventDefault(); var t = $('#teks', el).value.trim(); if (!t) return;
-    aksi(e.submitter, function () {
-      pesan.push({ pengirim: 'guru', pesan: t }, { pengirim: 'asisten', pesan: 'Sedang membaca instruksi Anda…' }); gambar(); $('#teks', el).value = '';
-      return API.panggil('agen.kirim', { sesi: self.sesi, pesan: t }).then(function (h) { self.sesi = h.sesi; pesan = h.pesan; S.jatah = h.jatah; gambar(); if (el.isConnected) window.scrollTo(0, document.body.scrollHeight); })
-        .catch(function (er) { pesan.splice(-2); gambar(); $('#teks', el).value = t; throw er; });
-    });
+    e.preventDefault();
+    return kirimInstruksi(e.submitter, kolomChat.value.trim(), false);
   };
 } };
 
 /* ---------- Editor ---------- */
+function petunjukBagian(jenis, kurikulum, nama) {
+  if (!['Modul Ajar', 'RPP', 'RPP 1 Lembar'].includes(jenis)) return '';
+  var k13 = kurikulum === 'K13';
+  if (!k13 && kurikulum !== 'Kurikulum Merdeka') return '';
+  var judul = nama.toLowerCase();
+  if (/\bidentitas\b/.test(judul)) return k13 ?
+    'Tulis sekolah, mata pelajaran, kelas atau semester, materi pokok, dan alokasi waktu.' :
+    'Tulis mata pelajaran, fase atau kelas, topik, dan alokasi waktu. Catat kondisi belajar murid yang perlu diperhatikan.';
+  if (k13 && /\b(kompetensi inti|kompetensi dasar|indikator|ki|kd|ipk)\b/.test(judul)) return /\btujuan\b/.test(judul) ?
+    'Ambil KD dari silabus. Rumuskan indikator, lalu tulis kemampuan yang dapat ditunjukkan murid setelah belajar.' :
+    'Cek KI dan KD pada silabus, lalu jabarkan KD yang dipilih menjadi indikator yang dapat diamati.';
+  if (/\b(tujuan|capaian|cp|atp)\b/.test(judul)) return k13 ?
+    'Lihat KD dan indikator yang dipilih. Tuliskan kemampuan yang dapat ditunjukkan murid setelah belajar.' :
+    'Rujuk Capaian Pembelajaran sesuai fase, lalu pilih tujuan dari Alur Tujuan Pembelajaran. Tulis hasil belajar yang dapat diamati.';
+  if (/\b(refleksi|tindak lanjut|remedial|pengayaan)\b/.test(judul)) return k13 ?
+    'Gunakan hasil penilaian untuk memilih kompetensi yang perlu dilatih ulang dan menyiapkan pengayaan bagi murid yang sudah menguasainya.' :
+    'Catat kegiatan yang berhasil, kesulitan murid, dan langkah berikutnya: bantuan, latihan ulang, atau pengayaan.';
+  if (/\b(asesmen|penilaian|evaluasi)\b/.test(judul)) return k13 ?
+    'Pilih bukti yang sesuai dengan indikator. Siapkan teknik penilaian, instrumen, dan pedoman penskoran.' :
+    'Tentukan bukti dan kriteria ketercapaian tujuan. Rencanakan cek awal, umpan balik selama belajar, dan cek hasil di akhir.';
+  if (/\b(langkah|kegiatan|skenario)\b/.test(judul)) return k13 ?
+    'Susun pendahuluan, inti, dan penutup. Tentukan durasi serta kegiatan yang membantu murid mencapai indikator.' :
+    'Rancang kegiatan agar murid memahami, mengaplikasikan, dan merefleksikan materi. Sesuaikan waktu dengan kondisi kelas.';
+  if (/\b(materi|media|alat|bahan|sarana|prasarana|sumber belajar)\b/.test(judul)) return 'Pilih materi, alat, dan sumber belajar yang membantu murid mencapai tujuan dan benar-benar tersedia di kelas.';
+  return 'Isi bagian ini sesuai format sekolah. Gunakan informasi yang relevan dengan tujuan dan kondisi kelas.';
+}
 H.editor = { keluar: null, render: function (el, id) {
   el.innerHTML = '<p class="redup">Memuat dokumen…</p>';
   var dok, aktif = 0, kotor = {}, judulKotor = null, timer, tab = 'periksa', temuanAi = [], antre, gagalSimpan = false, self = this;
@@ -325,6 +471,10 @@ H.editor = { keluar: null, render: function (el, id) {
   function tampilBagian() {
     var x = dok.isi[aktif];
     $('#judul-bagian', el).textContent = (aktif + 1) + '. ' + x.bagian;
+    var panelPetunjuk = $('#petunjuk-bagian', el), panduan = petunjukBagian(dok.jenis, dok.kurikulum, x.bagian);
+    panelPetunjuk.open = false;
+    panelPetunjuk.hidden = !panduan;
+    $('#isi-petunjuk-bagian', panelPetunjuk).textContent = panduan;
     $('#konten', el).innerHTML = bersih(x.konten);
     $$('.daftar-bagian button', el).forEach(function (b, i) {
       b.classList.toggle('aktif', i === aktif);
@@ -369,7 +519,7 @@ H.editor = { keluar: null, render: function (el, id) {
         '<details class="kartu periksa-modul" id="periksa-modul"><summary><strong>Periksa Modul</strong> <span class="badge" id="jumlah-modul"></span></summary><p class="redup kecil">Pemeriksaan kelengkapan tanpa AI dan tanpa token.</p><p id="hasil-modul"></p><ul id="temuan-modul"></ul></details>' : '') +
       '<div class="editor"><aside class="daftar-bagian">' + dok.isi.map(function (x, i) { return '<button type="button" data-i="' + i + '">' + (i + 1) + '. ' + esc(x.bagian) + '</button>'; }).join('') + '</aside>' +
       '<section><div class="alat"><button data-f="judul" title="Judul">H</button><button data-f="bold" title="Tebal">B</button><button data-f="italic" title="Miring"><i>I</i></button><button data-f="insertUnorderedList" title="Daftar">•</button><button data-f="tabel" title="Tabel">▦</button></div>' +
-      '<div class="kertas"><h2 id="judul-bagian" style="margin-bottom:12px"></h2><div class="konten" id="konten" aria-labelledby="judul-bagian" contenteditable="true" role="textbox" aria-multiline="true"></div></div></section>' +
+      '<div class="kertas"><h2 id="judul-bagian" style="margin-bottom:12px"></h2><details class="tambahan-dokumen" id="petunjuk-bagian" hidden><summary>Lihat Petunjuk</summary><p id="isi-petunjuk-bagian"></p></details><div class="konten" id="konten" aria-labelledby="judul-bagian" contenteditable="true" role="textbox" aria-multiline="true"></div></div></section>' +
       '<aside><div class="tab" id="tab-panel"><button data-t="periksa">' + (modul ? 'Aturan dokumen' : 'Pemeriksaan') + '</button><button data-t="isian">Daftar Isian</button><button data-t="asumsi">Catatan</button><button data-t="asisten">Asisten</button></div><div id="panel"></div></aside></div>' +
       (modul ? '</div><section id="mode-mengajar" class="mode-mengajar" aria-labelledby="judul-mengajar" hidden><div class="kartu"><div class="baris antara"><span class="badge">Mode Mengajar · Hanya baca</span><button class="tombol" type="button" id="b-kembali-editor">Kembali ke Editor</button></div><h1 id="judul-mengajar" tabindex="-1"></h1><p class="redup" id="meta-mengajar"></p><p class="kotak" id="catatan-mengajar" hidden></p></div><section class="kartu ringkasan-mengajar" aria-labelledby="judul-ringkasan-mengajar"><h2 id="judul-ringkasan-mengajar">Ringkasan Mengajar</h2><div id="ringkasan-mengajar"></div></section><nav class="baris kartu" id="navigasi-mengajar" aria-label="Lompat ke bagian modul"></nav><div id="isi-mengajar"></div></section></div>' : '');
     if (modul) {

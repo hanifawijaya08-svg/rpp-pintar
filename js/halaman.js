@@ -415,14 +415,28 @@ H.profil = { render: function (el) {
   $('#foto', el).onchange = function () { var f = this.files[0]; this.value = ''; if (!f) return; aksi(null, function () { return potongFoto(f).then(function (u) { return API.panggil('profil.fotoSimpan', { gambar: u }).then(function () { S.me.adaFoto = true; App.simpanBoot(); setFoto(u); toast('Foto tersimpan.', 'sukses'); }); }); }); };
   $('#hapus-foto', el).onclick = function () { aksi(this, function () { return API.panggil('profil.fotoSimpan', { hapus: true }).then(function () { S.me.adaFoto = false; App.simpanBoot(); setFoto(''); }); }); };
   $('#f-p', el).onsubmit = function (e) { e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); aksi(e.submitter, function () { return API.panggil('profil.simpan', d).then(function (m) { S.me = m; App.simpanBoot(); App.gambarAvatar(); toast('Profil tersimpan.', 'sukses'); }); }); };
+  var panelKunci = $('#kunci', el);
   var kunci = function (r) {
     S.jatah = r.jatah;
-    $('#kunci', el).innerHTML = '<div class="kotak">Sisa jatah AI hari ini (kunci bersama): <strong>' + r.jatah.sisa + ' / ' + r.jatah.batas + '</strong>. Kunci pribadi tidak mengurangi jatah.</div>' +
+    panelKunci.innerHTML = '<div class="kotak">Sisa jatah AI hari ini (kunci bersama): <strong>' + r.jatah.sisa + ' / ' + r.jatah.batas + '</strong>. Kunci pribadi tidak mengurangi jatah.</div>' +
       [['gemini', 'Kunci API Gemini', 'https://aistudio.google.com/apikey'], ['groq', 'Kunci API Groq', 'https://console.groq.com/keys'], ['mistral', 'Kunci API Mistral', 'https://console.mistral.ai/api-keys']].map(function (p) {
-        return '<div class="medan"><label>' + p[1] + ' · <a href="' + p[2] + '" target="_blank" rel="noopener">dapatkan kunci</a></label><div class="baris"><input type="password" autocomplete="off" data-k="' + p[0] + '" style="flex:1" placeholder="' + esc(r.kunci[p[0]] || 'Belum diisi') + '"><button class="tombol mini utama" data-s="' + p[0] + '">Simpan</button>' + (r.kunci[p[0]] ? '<button class="tombol mini bahaya" data-h="' + p[0] + '">Hapus</button>' : '') + '</div></div>';
+        return '<div class="medan"><label>' + p[1] + ' · <a href="' + p[2] + '" target="_blank" rel="noopener">dapatkan kunci</a></label><div class="baris"><input type="password" autocomplete="off" data-k="' + p[0] + '" style="flex:1" placeholder="' + esc(r.kunci[p[0]] || 'Belum diisi') + '"><button class="tombol mini utama" data-s="' + p[0] + '">Simpan</button>' + (r.kunci[p[0]] ? '<button type="button" class="tombol mini" data-u="' + p[0] + '" aria-label="Uji koneksi ' + p[1] + '">Uji Koneksi</button><button class="tombol mini bahaya" data-h="' + p[0] + '">Hapus</button>' : '') + '</div><div class="kecil redup" role="status" data-hasil-uji="' + p[0] + '"></div></div>';
       }).join('') + '<p class="kecil redup">Login Google tidak membawa kuota Gemini Anda ke aplikasi. Penyedia AI, terutama paket gratis, dapat memakai data kiriman sesuai kebijakannya.</p>';
   };
-  el.onclick = function (e) {
+  panelKunci.onclick = function (e) {
+    var uji = e.target.closest('[data-u]');
+    if (uji && !uji.disabled) {
+      var penyedia = uji.dataset.u, hasil = $('[data-hasil-uji="' + penyedia + '"]', panelKunci);
+      if ($('[data-k="' + penyedia + '"]', panelKunci).value.trim()) { hasil.textContent = 'Simpan perubahan kunci sebelum menguji.'; return; }
+      var tombol = $$('button', uji.closest('.medan'));
+      tombol.forEach(function (b) { b.disabled = true; });
+      hasil.textContent = 'Sedang menguji koneksi…';
+      return API.panggil('profil.kunciUji', { penyedia: penyedia }).then(function (r) {
+        hasil.textContent = 'Terhubung: ' + r.model + ' (' + r.ms + ' ms).';
+      }).catch(function (err) {
+        hasil.textContent = err.message || 'Uji koneksi gagal.';
+      }).finally(function () { tombol.forEach(function (b) { b.disabled = false; }); });
+    }
     var b = e.target.closest('[data-s],[data-h]'); if (!b) return; var p = b.dataset.s || b.dataset.h, v = b.dataset.s ? $('[data-k="' + p + '"]', el).value : '';
     if (b.dataset.s && !v) return toast('Tempel kuncinya dulu.');
     aksi(b, function () { return API.panggil('profil.kunci', { penyedia: p, kunci: v }).then(function (r) { kunci(r); toast(v ? 'Kunci tersimpan.' : 'Kunci dihapus.', 'sukses'); }); });

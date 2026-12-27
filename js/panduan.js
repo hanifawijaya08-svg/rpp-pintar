@@ -67,7 +67,8 @@ H.panduan = {
       (menu.indexOf('profil') >= 0 ? topik('Profil &amp; AI Saya', [
         'Lengkapi nama, sekolah, mata pelajaran, jenjang, kelas, dan fase, lalu tekan <strong>Simpan Profil</strong>. Data ini membantu mengisi informasi dasar saat membuat dokumen.',
         'Untuk mengganti foto, pilih <strong>Unggah / ganti foto</strong> dan gunakan file JPG atau PNG maksimal 2 MB. Pilih <strong>Hapus foto</strong> untuk menghapusnya.',
-        'Lihat sisa jatah AI bersama pada bagian <strong>Kunci AI Pribadi</strong>. Jika punya kunci sendiri, masukkan di kolom penyedia yang sesuai dan tekan <strong>Simpan</strong>. Jangan bagikan kunci lewat chat.',
+        'Jika jatah AI bersama habis, Anda bisa memakai kunci sendiri. Di bagian <strong>Kunci AI Pribadi</strong>, klik <strong>dapatkan kunci</strong> pada penyedia pilihan Anda: Gemini, Groq, atau Mistral. Tautan akan membuka situs penyedia. Kuota gratis, jika tersedia, mengikuti aturan penyedia.',
+        'Masuk ke situs penyedia, pilih <strong>Create API Key</strong> (Buat Kunci API), lalu salin kuncinya. Kembali ke RPP Pintar, tempel kunci di kolom penyedia yang sama, tekan <strong>Simpan</strong>, lalu pilih <strong>Uji Koneksi</strong>. Jangan bagikan kunci lewat chat.',
         'Jika tersedia, pilih <strong>Hubungkan akun OpenRouter</strong>, masuk, lalu setujui izin. Pemakaian mengikuti kuota atau saldo akun OpenRouter Anda.'
       ], 'profil') : '') +
       (menu.indexOf('kritik') >= 0 ? topik('Kritik &amp; Saran', [

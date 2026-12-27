@@ -3,7 +3,7 @@ var DEMO = (function () {
   var dok, isi, profilDok, chat, kritik, n;
   var REK = ['Kondisi anak didik: sesuaikan dengan kemampuan awal, minat, gaya belajar, dan kebutuhan khusus.', 'Prasarana: pakai alat yang benar-benar tersedia, dengan cadangan tanpa listrik.', 'Bahasa: kalimat pendek dan contoh dari sekitar anak.'];
   var TPL = [{ id: 'T1', milikSaya: false, nama: 'Modul Ajar Kurikulum Merdeka', jenis: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', bagian: ['Identitas', 'Capaian dan Tujuan Pembelajaran', 'Kegiatan Pembelajaran', 'Asesmen', 'Refleksi'].map(function (x) { return { nama: x, wajib: true }; }) }];
-  var CONTOH_ISI = ['<p>Sekolah: [NAMA_SEKOLAH]<br>Mata pelajaran: Matematika, Kelas 4 SD, 2 × 35 menit.</p>', '<p>Capaian: [CP/ATP_RESMI]</p><ul><li>Murid dapat menunjukkan dua pecahan senilai dengan kertas lipat.</li></ul>',
+  var CONTOH_ISI = ['<p>Sekolah: [NAMA_SEKOLAH]<br>Mata pelajaran: Matematika, Kelas 4 SD, 2 × 35 menit.</p>', '<p>Capaian: [CP/ATP_RESMI]</p><h3>Tujuan Pembelajaran</h3><ul><li>Murid dapat menunjukkan dua pecahan senilai dengan kertas lipat.</li></ul>',
     '<h3>Pendahuluan (10 menit)</h3><p>Salam, lalu bercerita tentang membagi martabak.</p><h3>Kegiatan Inti (50 menit)</h3><ul><li>Kelompok kecil melipat kertas menjadi 2, 4, dan 8 bagian.</li><li>Murid yang perlu bantuan didampingi, yang cepat mendapat soal tantangan.</li></ul><h3>Penutup (10 menit)</h3><p>Murid menyebutkan satu contoh pecahan senilai.</p>',
     '<p>Observasi saat melipat kertas dan tiga soal singkat.</p>', '<p>Apa yang mudah dan apa yang masih membingungkan hari ini?</p>'];
   function buat(id, judul, jenis, kur, bagian, html) {
@@ -14,6 +14,7 @@ var DEMO = (function () {
     dok = []; isi = {}; profilDok = {}; chat = []; kritik = []; n = 0; ModulManual.resetDemo();
     buat('d2', 'Contoh naskah artikel: Kertas Lipat untuk Pecahan', 'Artikel SINTA', 'APA 7', ['Abstrak dan Kata Kunci', 'Pendahuluan', 'Daftar Pustaka'], ['<p>Naskah contoh. Angka dan hasil diisi dari penelitian Anda.</p><p>Kata kunci: pecahan, media konkret, matematika SD</p>', '<p>[Perlu dikonfirmasi: latar belakang penelitian]</p>', '<p>[Perlu dikonfirmasi: daftar pustaka]</p>']);
     buat('d1', 'Modul Ajar Matematika Kelas 4 - Pecahan Senilai', 'Modul Ajar', 'Kurikulum Merdeka', TPL[0].bagian.map(function (b) { return b.nama; }), CONTOH_ISI);
+    profilDok.d1 = { data: { prasarana: 'Kertas lipat.' } };
   }
   function periksa(id) {
     return isi[id].filter(function (x) { return /\[/.test(x.konten); }).map(function (x) { return { tingkat: 'peringatan', kode: 'p' + x.id, pesan: 'Ada penanda belum dilengkapi di "' + x.bagian + '".' }; });
@@ -45,7 +46,7 @@ var DEMO = (function () {
       d.isi.forEach(function (ubah) { isi[d.id].forEach(function (bagian) { if (bagian.id === ubah.id) bagian.konten = bersih(ubah.konten); }); });
       if (d.judul !== undefined) dokumen.judul = d.judul;
       dokumen.status = 'Draf'; dokumen.diubah = new Date().toISOString();
-      return ok({ periksa: periksa(d.id) });
+      return ok({ diubah: dokumen.diubah, periksa: periksa(d.id) });
     }
     if (aksi === 'dok.setujui') { dok.forEach(function (x) { if (x.id === d.id) x.status = 'Selesai'; }); return ok(ambil(d.id)); }
     if (aksi === 'agen.riwayat') return ok({ sesi: 'demo', pesan: chat.slice() });

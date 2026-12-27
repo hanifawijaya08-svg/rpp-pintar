@@ -39,8 +39,9 @@ H.panduan = {
       ], 'beranda') +
       topik('Buat RPP Baru', [
         'Klik <strong>Buat RPP Baru</strong> di sidebar atau <strong>Buat dari Formulir</strong> di Beranda.',
-        'Pilih jenis dokumen, kurikulum, dan template (pola dokumen). Isi mata pelajaran, materi, kelas, dan jumlah jam pelajaran (JP). Masukkan capaian pembelajaran atau KI/KD dari sumber resmi jika tersedia.',
-        'Jelaskan kondisi kelas dan sarana yang tersedia tanpa menyebut nama siswa. Pilih <strong>Susun manual (tanpa AI)</strong> jika ingin mengisi sendiri, atau <strong>Buat dan susun dengan AI</strong> jika ingin dibantu membuat draf. Lanjutkan di Editor.'
+        'Pilih <strong>Susun Manual</strong> jika ingin menulis sendiri, atau <strong>Susun dengan AI</strong> jika ingin dibantu menyiapkan draf. Kedua pilihan ada di bagian atas halaman.',
+        'Pilih jenis dokumen, kurikulum, dan template. Isi mata pelajaran dan materi pokok. Untuk menyesuaikan kelas, jumlah jam pelajaran (JP), atau kondisi kelas, buka <strong>Data tambahan (opsional)</strong>. Jangan masukkan nama siswa.',
+        'Pilih <strong>Buka Editor</strong> untuk mulai menulis sendiri, atau <strong>Buat Draf dengan AI</strong> dan tunggu sampai draf terbuka di Editor.'
       ], 'buat') +
       topik('Asisten RPP', [
         'Pilih contoh instruksi atau tulis kebutuhan Anda. Contoh: <em>Buat RPP IPA kelas 7 tentang perubahan wujud benda untuk 2 JP. Siswa bekerja dalam kelompok dan sekolah punya gelas ukur.</em> Tekan <strong>Kirim</strong>.',
@@ -48,13 +49,14 @@ H.panduan = {
         'Buka draf dan periksa hasilnya. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
       ], 'asisten') +
       topik('Menyusun Modul Ajar Tanpa AI', [
-        'Pilih <strong>Susun manual (tanpa AI)</strong> dan isi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',
+        'Pilih <strong>Susun Manual</strong>, isi data dasar, lalu pilih <strong>Buka Editor</strong> untuk mengisi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',
         'Buka <strong>Periksa Modul</strong> untuk melihat bagian wajib yang kosong dan penanda seperti [NAMA_SEKOLAH]. Klik temuan untuk membuka bagian tersebut. Pemeriksaan ini tidak menggunakan AI atau token.',
         'Jika ada yang terlewat, pengingat akan muncul sebentar. Jika belum diperbaiki, pengingat bisa muncul lagi setelah tiga menit. Pilih <strong>Buka bagian</strong> untuk memperbaiki, atau <strong>Tutup pengingat</strong> jika ingin melanjutkan pekerjaan.',
-        'Pilih <strong>Mode Mengajar</strong> untuk membaca isi modul di kelas. Saat memilih <strong>Kembali ke Editor</strong>, bagian yang tadi dikerjakan tetap terbuka. Dari Beranda, gunakan <strong>Lanjutkan dari bagian terakhir</strong> untuk kembali ke draf.'
+        'Pilih <strong>Mode Mengajar</strong> untuk melihat ringkasan tujuan, alat dan media, serta urutan kegiatan. Isi ringkasan diambil dari modul tanpa AI. Pilih tombol di ringkasan untuk membaca bagian lengkapnya.',
+        'Saat memilih <strong>Kembali ke Editor</strong>, bagian yang tadi dikerjakan tetap terbuka. Dari Beranda, gunakan <strong>Lanjutkan dari bagian terakhir</strong> untuk kembali ke draf.'
       ]) +
       topik('Editor dan Pratinjau', [
-        'Dari Beranda, klik <strong>Buka</strong> pada dokumen. Pilih bagian yang ingin diedit, lalu ubah isinya. Tunggu perubahan tersimpan sebelum menutup halaman.',
+        'Dari Beranda, klik <strong>Buka</strong> pada dokumen. Pilih bagian yang ingin diedit. Lihat status di dekat judul: tunggu sampai muncul <strong>Tersimpan pukul …</strong> sebelum menutup halaman. Jika muncul <strong>Belum tersimpan</strong>, tulisan masih ada di Editor. Periksa koneksi, lalu pilih <strong>Coba lagi</strong>.',
         'Untuk bantuan AI, tulis permintaan perubahan atau pilih <strong>Haluskan Bahasa</strong>. Bandingkan isi lama dan usulan sebelum menerima perubahan.',
         'Pilih <strong>Simpan versi</strong> jika ingin menyimpan titik pemulihan. Buka <strong>Riwayat Versi</strong> untuk melihat atau memulihkan versi yang tersedia.',
         'Periksa bagian wajib dan data resmi. Centang <strong>Sudah saya tinjau</strong>, lalu pilih <strong>Pratinjau</strong> dan cek tampilan akhir.',
@@ -92,7 +94,7 @@ H.panduan = {
       ], 'admin', false, 'ul') : '') +
       topik('Panduan, bantuan, dan keluar', [
         'Buka <strong>Panduan</strong> kapan saja dan tekan judul topik untuk membuka atau menutup langkahnya.',
-        'Pilih <strong>Tema</strong> untuk menggunakan tampilan Terang, Gelap, atau Senja. Di HP, pilihan tema ada di dalam menu kiri atas.',
+        'Di bagian atas aplikasi, pilih <strong>Gaya Tampilan</strong> (Standar atau Klasik) dan <strong>Tema</strong> (Terang, Gelap, atau Senja). Keduanya bisa dipilih secara terpisah, termasuk di HP.',
         'Untuk menghubungi Admin, tekan tombol <strong>Chat Admin</strong> yang melayang di pojok bawah, lalu isi formulir yang muncul.',
         panduanGalat,
         'Sebelum menutup aplikasi, pastikan perubahan sudah tersimpan. Tekan ikon <strong>Keluar</strong> di kanan atas, terutama jika memakai perangkat bersama.'

@@ -59,36 +59,70 @@ function susunDraf(mulai, wadah) {
 
 /* ---------- Buat dari formulir ---------- */
 H.buat = { render: function (el) {
-  el.innerHTML = kepala('Buat Dokumen', 'Pilih kurikulum dan template, lalu isi data dasar.') + '<div class="kartu"><p class="redup">Memuat template…</p></div>';
+  el.innerHTML = kepala('Buat Dokumen', 'Pilih cara menyusun sebelum mengisi data dokumen.') +
+    '<section class="kartu" aria-labelledby="judul-cara-susun"><h2 id="judul-cara-susun">1. Pilih cara menyusun</h2><div class="grid2 cara-susun">' +
+    '<button type="button" class="pilihan-susun" data-cara-susun="manual" aria-pressed="false" aria-controls="data-dokumen"><strong>Susun Manual</strong><span>Mulai dari template kosong dan tulis sendiri tanpa AI.</span></button>' +
+    '<button type="button" class="pilihan-susun" data-cara-susun="ai" aria-pressed="false" aria-controls="data-dokumen"><strong>Susun dengan AI</strong><span>Isi data dokumen dan minta AI menyiapkan draf untuk Anda tinjau.</span></button>' +
+    '</div></section><section class="kartu data-dokumen" id="data-dokumen" aria-labelledby="judul-data-dokumen" hidden><h2 id="judul-data-dokumen" tabindex="-1">2. Isi data dokumen</h2><div id="isi-data-dokumen" aria-busy="true"><p class="redup" role="status">Memuat template…</p></div></section>';
+  var cara = '', panelData = $('#data-dokumen', el), isiData = $('#isi-data-dokumen', el), pilihan = $$('[data-cara-susun]', el);
+  function terapkanCara() {
+    var tambahan = $('#tambahan-dokumen', el);
+    if (!tambahan) return;
+    tambahan.open = cara === 'ai';
+    $('#buat-lanjut', el).textContent = cara === 'ai' ? 'Buat Draf dengan AI' : 'Buka Editor';
+  }
+  pilihan.forEach(function (tombol) {
+    tombol.onclick = function () {
+      if (cara !== tombol.dataset.caraSusun) {
+        cara = tombol.dataset.caraSusun;
+        pilihan.forEach(function (item) { item.setAttribute('aria-pressed', String(item === tombol)); });
+        terapkanCara();
+      }
+      panelData.hidden = false;
+      $('#judul-data-dokumen', el).focus();
+    };
+  });
   muatTpl().then(function (tpl) {
+    if (!el.isConnected) return;
     var me = S.me;
-    el.lastChild.innerHTML = '<form id="f-buat"><div class="grid2"><div class="medan"><label>Jenis</label><select id="j">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar']) + '</select></div>' +
-      '<div class="medan"><label>Kurikulum</label><select id="k">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah']) + '</select></div></div><div class="medan"><label>Template</label><select name="templateId" id="t" required></select></div>' +
-      '<div class="grid2"><div class="medan"><label>Mata pelajaran</label><input name="mapel" value="' + esc(me.mapel) + '" required></div><div class="medan"><label>Materi pokok</label><input name="materi" required></div>' +
-      '<div class="medan"><label>Jenjang</label><select name="jenjang">' + opsi(['SD', 'SMP', 'SMA', 'SMK'], me.jenjang) + '</select></div><div class="medan"><label>Kelas</label><input name="kelas" value="' + esc(me.kelas) + '"></div>' +
-      '<div class="medan"><label>Fase</label><input name="fase" value="' + esc(me.fase) + '"></div><div class="medan"><label>Jumlah JP</label><input name="jp" type="number" min="1" max="20" value="2"></div>' +
-      '<div class="medan"><label>Menit per JP (kosong = standar jenjang)</label><input name="menitJp" type="number" min="20" max="60"></div><div class="medan"><label>Tahun ajaran</label><input name="tahunAjaran" placeholder="2026/2027"></div></div>' +
-      '<div class="medan"><label>Capaian pembelajaran / KI-KD (tempel dari dokumen resmi)</label><textarea name="capaian"></textarea></div><div class="medan"><label>Tujuan pembelajaran (opsional)</label><textarea name="tujuan"></textarea></div>' +
+    isiData.innerHTML = '<form id="f-buat"><div class="grid2"><div class="medan"><label for="j">Jenis</label><select id="j">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar']) + '</select></div>' +
+      '<div class="medan"><label for="k">Kurikulum</label><select id="k">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah']) + '</select></div></div><div class="medan"><label for="t">Template</label><select name="templateId" id="t" required></select></div>' +
+      '<div class="grid2"><div class="medan"><label for="buat-mapel">Mata pelajaran</label><input id="buat-mapel" name="mapel" value="' + esc(me.mapel) + '" required></div><div class="medan"><label for="buat-materi">Materi pokok</label><input id="buat-materi" name="materi" required></div></div>' +
+      '<details id="tambahan-dokumen" class="tambahan-dokumen"><summary>Data tambahan (opsional)</summary><div class="grid2"><div class="medan"><label for="buat-jenjang">Jenjang</label><select id="buat-jenjang" name="jenjang">' + opsi(['SD', 'SMP', 'SMA', 'SMK'], me.jenjang) + '</select></div><div class="medan"><label for="buat-kelas">Kelas</label><input id="buat-kelas" name="kelas" value="' + esc(me.kelas) + '"></div>' +
+      '<div class="medan"><label for="buat-fase">Fase</label><input id="buat-fase" name="fase" value="' + esc(me.fase) + '"></div><div class="medan"><label for="buat-jp">Jumlah JP</label><input id="buat-jp" name="jp" type="number" min="1" max="20" value="2"></div>' +
+      '<div class="medan"><label for="buat-menit">Menit per JP (kosong = standar jenjang)</label><input id="buat-menit" name="menitJp" type="number" min="20" max="60"></div><div class="medan"><label for="buat-tahun">Tahun ajaran</label><input id="buat-tahun" name="tahunAjaran" placeholder="2026/2027"></div></div>' +
+      '<div class="medan"><label for="buat-capaian">Capaian pembelajaran / KI-KD (tempel dari dokumen resmi)</label><textarea id="buat-capaian" name="capaian"></textarea></div><div class="medan"><label for="buat-tujuan">Tujuan pembelajaran</label><textarea id="buat-tujuan" name="tujuan"></textarea></div>' +
       '<div class="kotak">Perhatikan kondisi anak didik, prasarana yang benar-benar tersedia, dan bahasa yang mudah dimengerti sesuai jenjang.</div>' +
-      '<div class="grid2"><div class="medan"><label>Kondisi anak didik (tanpa nama siswa)</label><textarea name="kondisi"></textarea></div><div class="medan"><label>Prasarana</label><textarea name="prasarana"></textarea></div></div>' +
-      '<div class="baris kanan"><button class="tombol utama" value="kosong">Susun manual (tanpa AI)</button><button class="tombol" value="ai">Buat dan susun dengan AI</button></div></form><div id="progres"></div>';
+      '<div class="grid2"><div class="medan"><label for="buat-kondisi">Kondisi anak didik (tanpa nama siswa)</label><textarea id="buat-kondisi" name="kondisi"></textarea></div><div class="medan"><label for="buat-prasarana">Prasarana</label><textarea id="buat-prasarana" name="prasarana"></textarea></div></div></details>' +
+      '<div class="baris kanan"><button class="tombol utama" id="buat-lanjut" type="submit">Buka Editor</button></div></form><div id="progres"></div>';
     var isiTpl = function () {
       var r = tpl.filter(function (t) { return t.jenis === $('#j', el).value && t.kurikulum === $('#k', el).value; });
       $('#t', el).innerHTML = r.length ? r.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.nama) + '</option>'; }).join('') : '<option value="">Tidak ada template yang cocok</option>';
     };
-    $('#j', el).onchange = $('#k', el).onchange = isiTpl; isiTpl();
-    $('#f-buat', el).onsubmit = function (e) {
-      e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)), b = e.submitter;
+    $('#j', el).onchange = $('#k', el).onchange = isiTpl; isiTpl(); terapkanCara();
+    var form = $('#f-buat', el), tombolLanjut = $('#buat-lanjut', el);
+    form.addEventListener('invalid', function (e) {
+      var tambahan = e.target.closest('details'); if (tambahan) tambahan.open = true;
+    }, true);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (!cara || tombolLanjut.disabled) return;
+      var d = Object.fromEntries(new FormData(form)), gunakanAi = cara === 'ai';
       d.sekolah = me.sekolah; d.guru = me.nama;
-      aksi(b, function () {
+      pilihan.forEach(function (item) { item.disabled = true; });
+      aksi(tombolLanjut, function () {
         return API.panggil('dok.buat', { templateId: d.templateId, data: d }).then(function (r) {
           S.dok = null;
-          if (b && b.value === 'ai') return susunDraf({ id: r.id }, $('#progres', el)).catch(function (er) { location.hash = '#/editor/' + r.id; throw er; });
+          if (!el.isConnected) return;
+          if (gunakanAi) return susunDraf({ id: r.id }, $('#progres', el)).catch(function (er) { if (el.isConnected) location.hash = '#/editor/' + r.id; throw er; });
           location.hash = '#/editor/' + r.id;
         });
-      });
+      }).finally(function () { pilihan.forEach(function (item) { item.disabled = false; }); });
     };
-  }).catch(function (e) { toast(e.message, 'error'); });
+  }).catch(function (e) {
+    isiData.innerHTML = '<p role="alert">Template tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.</p>';
+    toast(e.message, 'error');
+  }).finally(function () { isiData.removeAttribute('aria-busy'); });
 } };
 
 /* ---------- Asisten RPP ---------- */
@@ -142,8 +176,8 @@ H.asisten = { sesi: null, render: function (el) {
 /* ---------- Editor ---------- */
 H.editor = { keluar: null, render: function (el, id) {
   el.innerHTML = '<p class="redup">Memuat dokumen…</p>';
-  var dok, aktif = 0, kotor = {}, timer, tab = 'periksa', temuanAi = [], antre = Promise.resolve(), self = this;
-  var cadangan = 'rpp_draf_' + id;
+  var dok, aktif = 0, kotor = {}, judulKotor = null, timer, tab = 'periksa', temuanAi = [], antre, gagalSimpan = false, self = this;
+  var cadangan = 'rpp_draf_' + id, cadanganTerakhir;
   var temuanModul = [], riwayatIngat = new Map(), timerIngat, timerRedup, timerTutup, targetIngat;
   function pilihBagian(indeks, fokus) {
     aktif = indeks; tampilBagian();
@@ -207,6 +241,16 @@ H.editor = { keluar: null, render: function (el, id) {
       $('#meta-mengajar', el).textContent = [dok.kurikulum, dok.status, dok.alokasi ? dok.alokasi + ' menit' : ''].filter(Boolean).join(' · ');
       $('#catatan-mengajar', el).hidden = !temuanModul.length;
       $('#catatan-mengajar', el).textContent = temuanModul.length + ' bagian masih perlu diperiksa di Editor.';
+      var ringkasan = ModulManual.ringkasanMengajar(dok);
+      function tautanBagian(bagian, label) {
+        return bagian.indeks < 0 ? '' : '<button type="button" class="tombol mini" data-baca="' + bagian.indeks + '">' + label + '</button>';
+      }
+      $('#ringkasan-mengajar', el).innerHTML = '<div class="grid2 ringkasan-mengajar-grid">' +
+        '<div><h3>' + (ringkasan.tujuan.gabungan ? 'Capaian dan Tujuan' : 'Tujuan Pembelajaran') + '</h3><p>' + (ringkasan.tujuan.teks ? esc(ringkasan.tujuan.teks) : '<span class="redup">Belum dicantumkan.</span>') + '</p>' + tautanBagian(ringkasan.tujuan, 'Lihat bagian tujuan') + '</div>' +
+        '<div><h3>Alat dan Media</h3><p>' + (ringkasan.alat.teks ? esc(ringkasan.alat.teks) : '<span class="redup">Belum dicantumkan.</span>') + '</p>' + (ringkasan.alat.dariFormulir ? '<p class="redup kecil">Dari data prasarana dokumen.</p>' : '') + tautanBagian(ringkasan.alat, 'Lihat bagian media') + '</div></div>' +
+        '<div class="ringkasan-kegiatan"><h3>Urutan Kegiatan</h3>' + (ringkasan.kegiatan.tahap.length ? '<ol>' + ringkasan.kegiatan.tahap.map(function (tahap) {
+          return '<li><strong>' + esc(tahap.nama) + '</strong>' + (tahap.durasi ? ' <span class="badge">' + esc(tahap.durasi) + '</span>' : '') + (tahap.teks ? '<p>' + esc(tahap.teks) + '</p>' : '') + '</li>';
+        }).join('') + '</ol>' : '<p>' + (ringkasan.kegiatan.teks ? esc(ringkasan.kegiatan.teks) : '<span class="redup">Belum dicantumkan.</span>') + '</p>') + tautanBagian(ringkasan.kegiatan, 'Lihat kegiatan lengkap') + '</div>';
       $('#navigasi-mengajar', el).innerHTML = dok.isi.map(function (bagian, indeks) {
         return '<button type="button" class="tombol" data-baca="' + indeks + '">' + esc(bagian.bagian) + '</button>';
       }).join('');
@@ -218,26 +262,59 @@ H.editor = { keluar: null, render: function (el, id) {
     $(buka ? '#judul-mengajar' : '#b-mengajar', el).focus();
     if (!buka) jadwalIngat();
   }
-  function status(t, k) { var s = $('#st', el); if (s) { s.textContent = t; s.className = 'badge ' + (k || ''); } }
+  function adaPerubahan() { return judulKotor !== null || Object.keys(kotor).length > 0; }
+  function tampilStatusSimpan() {
+    var status = $('#st', el), ulang = $('#b-coba-simpan', el);
+    if (!status || !el.isConnected) return;
+    var tanggal = new Date(dok.diubah || '');
+    var waktuSimpan = Number.isFinite(tanggal.getTime()) ? ' pukul ' + tanggal.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
+    var pesan = antre ? 'Menyimpan…' : gagalSimpan ? 'Belum tersimpan' : adaPerubahan() ? 'Menunggu disimpan…' : 'Tersimpan' + waktuSimpan;
+    if (status.textContent !== pesan) status.textContent = pesan;
+    status.className = 'badge ' + (antre || (adaPerubahan() && !gagalSimpan) ? 'awas' : gagalSimpan ? 'bahaya' : 'sukses');
+    if (!gagalSimpan && document.activeElement === ulang) status.focus();
+    ulang.hidden = !gagalSimpan;
+    ulang.disabled = !!antre;
+  }
+  function simpanCadangan(sunting) {
+    if (Demo) return;
+    try {
+      if (!sunting && localStorage.getItem(cadangan) !== cadanganTerakhir) return;
+      if (adaPerubahan()) {
+        var data = JSON.stringify({ versi: 2, t: Date.now(), isi: kotor, judul: judulKotor });
+        localStorage.setItem(cadangan, data); cadanganTerakhir = data;
+      } else localStorage.removeItem(cadangan);
+    } catch (e) { }
+  }
+  function tandaiSunting() {
+    dok.status = 'Draf';
+    if (dok.jenis === 'Modul Ajar') ModulManual.catat(dok, dok.isi[aktif]);
+    $('#ditinjau', el).checked = false; aturPratinjau();
+    simpanCadangan(true); tampilStatusSimpan();
+    clearTimeout(timer);
+    if (!gagalSimpan && !antre) timer = setTimeout(function () { simpan().catch(function () { }); }, 2500);
+  }
   function ubahIsi() {
-    var x = dok.isi[aktif]; x.konten = $('#konten', el).innerHTML; kotor[x.id] = x.konten; dok.status = 'Draf'; $('#ditinjau', el).checked = false; aturPratinjau();
-    if (dok.jenis === 'Modul Ajar') { ModulManual.catat(dok, x); cekModul(); }
-    status('Belum tersimpan', 'awas');
-    if (!Demo) try { localStorage.setItem(cadangan, JSON.stringify({ t: Date.now(), isi: kotor })); } catch (e) { }
-    clearTimeout(timer); timer = setTimeout(function () { simpan().catch(function (e) { toast(e.message, 'error'); }); }, 2500);
+    var bagian = dok.isi[aktif]; bagian.konten = $('#konten', el).innerHTML; kotor[bagian.id] = bagian.konten;
+    tandaiSunting(); cekModul();
   }
   function simpan() {
     clearTimeout(timer);
-    antre = antre.catch(function () { }).then(function () {
-      var kirim = Object.keys(kotor).map(function (k) { return { id: k, konten: kotor[k] }; });
-      if (!kirim.length) return;
-      status('Menyimpan…'); var salinan = kotor; kotor = {};
-      return API.panggil('dok.simpan', { id: id, isi: kirim }).then(function (r) {
-        dok.periksa = r.periksa; S.dok = null;
-        if (!Object.keys(kotor).length) { status('Tersimpan', 'sukses'); localStorage.removeItem(cadangan); }
-        panel(); aturPratinjau();
-      }, function (e) { Object.keys(salinan).forEach(function (k) { if (!(k in kotor)) kotor[k] = salinan[k]; }); status('Belum tersimpan', 'bahaya'); throw e; });
+    if (antre) return antre;
+    if (!adaPerubahan()) return Promise.resolve();
+    var kirim = { id: id, isi: Object.keys(kotor).map(function (bagianId) { return { id: bagianId, konten: kotor[bagianId] }; }) };
+    if (judulKotor !== null) kirim.judul = judulKotor;
+    antre = Promise.resolve().then(function () { return API.panggil('dok.simpan', kirim); }).then(function (r) {
+      kirim.isi.forEach(function (bagian) { if (kotor[bagian.id] === bagian.konten) delete kotor[bagian.id]; });
+      if (kirim.judul === judulKotor) judulKotor = null;
+      dok.diubah = r.diubah || new Date().toISOString(); dok.periksa = r.periksa; S.dok = null;
+      simpanCadangan(false); antre = null; gagalSimpan = false;
+      if (el.isConnected) { if (tab !== 'asisten') panel(); aturPratinjau(); }
+      if (adaPerubahan()) return simpan();
+      tampilStatusSimpan();
+    }, function (e) {
+      antre = null; gagalSimpan = true; tampilStatusSimpan(); throw e;
     });
+    tampilStatusSimpan();
     return antre;
   }
   function errorAda() { return dok.periksa.some(function (p) { return p.tingkat === 'error'; }); }
@@ -277,15 +354,15 @@ H.editor = { keluar: null, render: function (el, id) {
     }).join('') + '<div class="baris kanan"><button class="tombol" data-tutup>Tolak</button><button class="tombol utama" id="b-terima">Terima</button></div>', { besar: true, kunci: true });
     $('#b-terima', m.el).onclick = function () {
       usul.forEach(function (u) { dok.isi.forEach(function (x) { if (x.id === u.id) { x.konten = u.html; kotor[x.id] = u.html; } }); });
-      m.tutup(); dok.status = 'Draf'; pilihBagian(aktif); cekModul(); $('#ditinjau', el).checked = false; aturPratinjau();
-      simpan().catch(function (e) { toast(e.message, 'error'); });
+      m.tutup(); tandaiSunting(); pilihBagian(aktif); cekModul();
+      simpan().catch(function () { });
     };
   }
   function gambar() {
     var modul = dok.jenis === 'Modul Ajar';
     tutupIngat();
     el.innerHTML = (modul ? '<div class="ruang-modul"><div id="editor-modul"><div class="baris antara kepala-modul"><h1>Editor Modul Ajar</h1><button class="tombol aksen" id="b-mengajar" type="button">Mode Mengajar</button></div>' : '') +
-      '<div class="kepala-hal"><div class="baris"><input id="judul" aria-label="Judul dokumen" value="' + esc(dok.judul) + '" maxlength="160" style="width:min(460px,80vw);font-weight:700"><span id="st" class="badge sukses">Tersimpan</span></div>' +
+      '<div class="kepala-hal"><div class="baris"><input id="judul" aria-label="Judul dokumen" value="' + esc(dok.judul) + '" maxlength="160" style="width:min(460px,80vw);font-weight:700"><div class="baris"><span id="st" class="badge" role="status" tabindex="-1"></span><button class="tombol mini" type="button" id="b-coba-simpan" hidden>Coba lagi</button></div></div>' +
       '<div class="baris"><button class="tombol mini" id="b-versi">Simpan versi</button><button class="tombol mini" id="b-halus">Haluskan Bahasa</button><button class="tombol mini" id="b-riwayat">Riwayat Versi</button>' +
       '<label style="margin:0"><input type="checkbox" id="ditinjau"> Sudah saya tinjau</label><button class="tombol utama" id="b-pratinjau" disabled>Pratinjau</button><span class="kecil redup" id="ket"></span></div></div>' +
       (modul ? '<div class="akses-modul" id="pesan-akses-modul" role="status"></div><div class="ingat-modul baris antara" id="ingat-modul" hidden><span id="pesan-modul"></span><div class="baris"><button class="tombol mini" type="button" id="ingat-buka">Buka bagian</button><button class="tombol mini" type="button" id="ingat-tutup">Tutup pengingat</button></div></div>' +
@@ -294,7 +371,7 @@ H.editor = { keluar: null, render: function (el, id) {
       '<section><div class="alat"><button data-f="judul" title="Judul">H</button><button data-f="bold" title="Tebal">B</button><button data-f="italic" title="Miring"><i>I</i></button><button data-f="insertUnorderedList" title="Daftar">•</button><button data-f="tabel" title="Tabel">▦</button></div>' +
       '<div class="kertas"><h2 id="judul-bagian" style="margin-bottom:12px"></h2><div class="konten" id="konten" aria-labelledby="judul-bagian" contenteditable="true" role="textbox" aria-multiline="true"></div></div></section>' +
       '<aside><div class="tab" id="tab-panel"><button data-t="periksa">' + (modul ? 'Aturan dokumen' : 'Pemeriksaan') + '</button><button data-t="isian">Daftar Isian</button><button data-t="asumsi">Catatan</button><button data-t="asisten">Asisten</button></div><div id="panel"></div></aside></div>' +
-      (modul ? '</div><section id="mode-mengajar" class="mode-mengajar" aria-labelledby="judul-mengajar" hidden><div class="kartu"><div class="baris antara"><span class="badge">Mode Mengajar · Hanya baca</span><button class="tombol" type="button" id="b-kembali-editor">Kembali ke Editor</button></div><h1 id="judul-mengajar" tabindex="-1"></h1><p class="redup" id="meta-mengajar"></p><p class="kotak" id="catatan-mengajar" hidden></p><nav class="baris" id="navigasi-mengajar" aria-label="Lompat ke bagian modul"></nav></div><div id="isi-mengajar"></div></section></div>' : '');
+      (modul ? '</div><section id="mode-mengajar" class="mode-mengajar" aria-labelledby="judul-mengajar" hidden><div class="kartu"><div class="baris antara"><span class="badge">Mode Mengajar · Hanya baca</span><button class="tombol" type="button" id="b-kembali-editor">Kembali ke Editor</button></div><h1 id="judul-mengajar" tabindex="-1"></h1><p class="redup" id="meta-mengajar"></p><p class="kotak" id="catatan-mengajar" hidden></p></div><section class="kartu ringkasan-mengajar" aria-labelledby="judul-ringkasan-mengajar"><h2 id="judul-ringkasan-mengajar">Ringkasan Mengajar</h2><div id="ringkasan-mengajar"></div></section><nav class="baris kartu" id="navigasi-mengajar" aria-label="Lompat ke bagian modul"></nav><div id="isi-mengajar"></div></section></div>' : '');
     if (modul) {
       var periksa = $('#periksa-modul', el), pengingat = $('#ingat-modul', el);
       periksa.ontoggle = function () { if (periksa.open) tutupIngat(); jadwalIngat(); };
@@ -304,9 +381,10 @@ H.editor = { keluar: null, render: function (el, id) {
       ['mouseenter', 'mouseleave', 'focusin', 'focusout'].forEach(function (nama) { pengingat.addEventListener(nama, function () { queueMicrotask(redupkanIngat); }); });
       $('#b-mengajar', el).onclick = function () { mengajar(true); };
       $('#b-kembali-editor', el).onclick = function () { mengajar(false); };
-      $('#navigasi-mengajar', el).onclick = function (e) { var b = e.target.closest('[data-baca]'); if (b) $('#baca-bagian-' + b.dataset.baca, el).focus(); };
+      $('#mode-mengajar', el).onclick = function (e) { var b = e.target.closest('[data-baca]'); if (b) $('#baca-bagian-' + b.dataset.baca, el).focus(); };
     }
-    pilihBagian(aktif); cekModul(); panel(); aturPratinjau();
+    pilihBagian(aktif); cekModul(); panel(); aturPratinjau(); tampilStatusSimpan();
+    $('#b-coba-simpan', el).onclick = function () { $('#st', el).focus(); simpan().catch(function () { }); };
     $('#konten', el).oninput = ubahIsi;
     $('#konten', el).onpaste = function (e) { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); };
     $('.daftar-bagian', el).onclick = function (e) { var b = e.target.closest('[data-i]'); if (b) pilihBagian(+b.dataset.i); };
@@ -317,15 +395,12 @@ H.editor = { keluar: null, render: function (el, id) {
       else if (b.dataset.f === 'judul') document.execCommand('formatBlock', false, 'h3');
       else document.execCommand(b.dataset.f); ubahIsi();
     };
-    $('#judul', el).onchange = function () {
-      dok.judul = this.value;
-      aksi(null, function () { return API.panggil('dok.simpan', { id: id, judul: dok.judul, isi: [] }).then(function () {
-        S.dok = null; dok.status = 'Draf';
-        if (!el.isConnected) return;
-        if (modul) ModulManual.catat(dok, dok.isi[aktif]);
-        $('#ditinjau', el).checked = false; aturPratinjau();
-      }); });
+    $('#judul', el).oninput = function () {
+      var judul = this.value.trim();
+      if (!judul || judul === dok.judul) return;
+      dok.judul = judul; judulKotor = judul; tandaiSunting();
     };
+    $('#judul', el).onchange = function () { this.value = dok.judul; };
     $('#ditinjau', el).onchange = aturPratinjau;
     $('#tab-panel', el).onclick = function (e) { var b = e.target.closest('[data-t]'); if (b) { tab = b.dataset.t; panel(); } };
     $('#panel', el).onclick = function (e) {
@@ -354,9 +429,9 @@ H.editor = { keluar: null, render: function (el, id) {
       aksi(this, function () { return simpan().then(function () { return API.panggil('dok.setujui', { id: id, ditinjau: true }); }).then(function (d) { H.pratinjau.dok = d; S.dok = null; location.hash = '#/pratinjau/' + id; }); });
     };
   }
-  var sebelum = function (e) { if (Object.keys(kotor).length) { e.preventDefault(); e.returnValue = ''; } };
+  var sebelum = function (e) { if (adaPerubahan()) { e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', sebelum);
-  self.keluar = function () { window.removeEventListener('beforeunload', sebelum); clearTimeout(timerIngat); tutupIngat(); if (dok && Object.keys(kotor).length) simpan().catch(function (e) { toast('Perubahan belum tersimpan: ' + e.message, 'error'); }); self.keluar = null; };
+  self.keluar = function () { window.removeEventListener('beforeunload', sebelum); clearTimeout(timerIngat); tutupIngat(); if (dok && adaPerubahan()) simpan().catch(function (e) { toast('Perubahan belum tersimpan: ' + e.message, 'error'); }); self.keluar = null; };
   API.panggil('dok.ambil', { id: id }).then(function (d) {
     if (!el.isConnected) return;
     dok = d;
@@ -364,9 +439,16 @@ H.editor = { keluar: null, render: function (el, id) {
       var terakhir = ModulManual.baca();
       if (terakhir.id === d.id) aktif = Math.max(0, d.isi.findIndex(function (bagian) { return bagian.id === terakhir.bagian; }));
     }
-    var c = null; try { c = JSON.parse(localStorage.getItem(cadangan)); } catch (e) { }
-    if (c && c.t > new Date(d.diubah).getTime() && !Demo) dok.isi.forEach(function (x) { if (c.isi[x.id] !== undefined) { x.konten = c.isi[x.id]; kotor[x.id] = x.konten; } });
-    gambar(); if (Object.keys(kotor).length) { toast('Perubahan yang belum terkirim dipulihkan.'); simpan().catch(function () { }); }
+    var pulih; if (!Demo) try { cadanganTerakhir = localStorage.getItem(cadangan); pulih = JSON.parse(cadanganTerakhir); } catch (e) { }
+    if (pulih && (pulih.versi === 2 || pulih.t > new Date(dok.diubah).getTime())) {
+      dok.isi.forEach(function (bagian) {
+        var teks = pulih.isi && pulih.isi[bagian.id];
+        if (typeof teks === 'string') { bagian.konten = teks; kotor[bagian.id] = teks; }
+      });
+      if (typeof pulih.judul === 'string' && pulih.judul.trim()) { dok.judul = pulih.judul; judulKotor = pulih.judul; }
+    }
+    if (adaPerubahan()) dok.status = 'Draf';
+    gambar(); if (adaPerubahan()) { toast('Perubahan yang belum terkirim dipulihkan.'); simpan().catch(function () { }); }
   }).catch(function (e) { el.innerHTML = '<div class="kosong">' + esc(e.message) + '</div>'; });
 } };
 

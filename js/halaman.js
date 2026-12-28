@@ -471,7 +471,9 @@ H.editor = { keluar: null, render: function (el, id) {
   function tampilBagian() {
     var x = dok.isi[aktif];
     $('#judul-bagian', el).textContent = (aktif + 1) + '. ' + x.bagian;
-    var panelPetunjuk = $('#petunjuk-bagian', el), panduan = petunjukBagian(dok.jenis, dok.kurikulum, x.bagian);
+    var panelPetunjuk = $('#petunjuk-bagian', el);
+    var aturan = (dok.struktur || []).find(function (bagian) { return bagian.nama === x.bagian; });
+    var panduan = aturan && aturan.petunjuk || petunjukBagian(dok.jenis, dok.kurikulum, x.bagian);
     panelPetunjuk.open = false;
     panelPetunjuk.hidden = !panduan;
     $('#isi-petunjuk-bagian', panelPetunjuk).textContent = panduan;
@@ -694,23 +696,48 @@ H.sinta = { render: function (el) {
 
 /* ---------- Template ---------- */
 function templateDariMarkdown(teks, namaBerkas) {
-  var nama = '', bagian = [], pagar = '';
+  var nama = '', bagian = [], pagar = '', aktif = null, komentar = false;
   teks.replace(/^\uFEFF/, '').split(/\r\n?|\n/).forEach(function (baris) {
+    if (komentar) { komentar = baris.indexOf('-->') < 0; return; }
     var batas = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(baris);
     if (pagar) {
       if (batas && batas[1][0] === pagar[0] && batas[1].length >= pagar.length && !batas[2].trim()) pagar = '';
       return;
     }
     if (batas) { pagar = batas[1]; return; }
+    if (/^ {0,3}<!--/.test(baris)) { komentar = baris.indexOf('-->') < 0; return; }
     var judul = /^ {0,3}(#{1,2})[ \t]+(.+)$/.exec(baris);
-    if (!judul) return;
+    if (!judul) {
+      if (/^ {0,3}#{3,6}[ \t]+/.test(baris)) { aktif = null; return; }
+      var petunjuk = /^ {0,3}Petunjuk:[ \t]*(.+)$/i.exec(baris);
+      if (aktif && petunjuk && !aktif.petunjuk && petunjuk[1].trim()) aktif.petunjuk = petunjuk[1].trim();
+      return;
+    }
     var label = judul[2].trim().replace(/(?:^|[ \t]+)#+$/, '').trim();
+    aktif = null;
     if (!label) return;
     if (judul[1] === '#') { if (!nama) nama = label; return; }
-    bagian.push({ nama: label.replace(/\s*\?$/, ''), wajib: !/\?$/.test(label) });
+    aktif = { nama: label.replace(/\s*\?$/, ''), wajib: !/\?$/.test(label) };
+    bagian.push(aktif);
   });
   if (!bagian.length) throw new Error('Tidak ada bagian yang ditemukan. Awali judul bagian dengan ## dan spasi.');
   return { id: '', nama: (nama || namaBerkas.replace(/\.md$/i, '')).slice(0, 200), jenis: 'Modul Ajar', kurikulum: 'Kurikulum Merdeka', bagian: bagian };
+}
+function bacaBagianTemplate(teks) {
+  var bagian = [];
+  teks.split(/\r\n?|\n/).forEach(function (baris) {
+    var label = baris.trim();
+    if (!label) return;
+    var petunjuk = /^[ \t]+Petunjuk:[ \t]*(.*)$/i.exec(baris);
+    if (petunjuk) {
+      var terakhir = bagian[bagian.length - 1];
+      if (!terakhir || terakhir.petunjuk !== undefined) throw new Error('Letakkan satu baris Petunjuk: tepat di bawah nama bagiannya.');
+      terakhir.petunjuk = petunjuk[1].trim();
+      return;
+    }
+    bagian.push({ nama: label.replace(/\s*\?$/, ''), wajib: !/\?$/.test(label) });
+  });
+  return bagian;
 }
 H.template = { render: function (el) {
   var gambar = function (tpl) {
@@ -724,16 +751,17 @@ H.template = { render: function (el) {
       }).join('');
     var cari = function (i) { return tpl.filter(function (t) { return t.id === i; })[0]; };
     var form = function (t, dariImpor) {
-      var teks = t.bagian.map(function (b) { return b.nama + (b.wajib ? '' : ' ?'); }).join('\n');
+      var teks = t.bagian.map(function (b) { return b.nama + (b.wajib ? '' : ' ?') + (b.petunjuk ? '\n  Petunjuk: ' + b.petunjuk : ''); }).join('\n');
       var m = modal('<h2>' + (dariImpor ? 'Pratinjau Template' : (t.id ? 'Ubah' : 'Buat') + ' Template') + '</h2>' +
         (dariImpor ? '<p class="kotak">Periksa nama, jenis, kurikulum, dan urutan bagian sebelum menyimpan. ' + (Demo ? 'Di demo lokal, template hanya tersedia selama sesi ini.' : 'Hanya struktur yang disimpan, bukan berkas asli.') + '</p>' : '') +
         '<form id="f-t"><div class="medan"><label>Nama</label><input name="nama" maxlength="200" value="' + esc(t.nama) + '" required></div><div class="grid2"><div class="medan"><label>Jenis</label><select name="jenis">' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar'], t.jenis) + '</select></div><div class="medan"><label>Kurikulum</label><select name="kurikulum">' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah'], t.kurikulum) + '</select></div></div>' +
-        '<div class="medan"><label>Bagian, satu per baris sesuai urutan (akhiri dengan ? bila opsional)</label><textarea name="bagian" style="min-height:200px" required>' + esc(teks) + '</textarea></div>' +
+        '<div class="medan"><label for="bagian-template">Bagian, satu per baris sesuai urutan (akhiri dengan ? bila opsional)</label><p class="kecil redup" id="bantuan-bagian-template">Petunjuk opsional: gunakan baris baru dengan dua spasi lalu <strong>Petunjuk:</strong> di bawah nama bagian. Anda bisa mengedit, memindahkan bersama nama bagian, atau menghapus baris petunjuk. Petunjuk tampil di Editor, bukan di naskah.</p><textarea id="bagian-template" name="bagian" aria-describedby="bantuan-bagian-template" style="min-height:200px" required>' + esc(teks) + '</textarea></div>' +
         (S.me.peran === 'Admin' && !t.id ? '<label><input type="checkbox" name="bawaan"> Jadikan template bawaan untuk semua guru</label>' : '') +
         '<div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Simpan</button></div></form>');
       $('#f-t', m.el).onsubmit = function (e) {
         e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); d.id = t.id; d.bawaan = !!d.bawaan;
-        d.bagian = d.bagian.split('\n').map(function (x) { return x.trim(); }).filter(Boolean).map(function (x) { return { nama: x.replace(/\s*\?$/, ''), wajib: !/\?$/.test(x) }; });
+        try { d.bagian = bacaBagianTemplate(d.bagian); } catch (err) { return toast(err.message, 'error'); }
+        if (d.bagian.some(function (bagian) { return bagian.petunjuk && bagian.petunjuk.length > 500; })) return toast('Petunjuk maksimal 500 karakter per bagian. Persingkat sebelum menyimpan.', 'error');
         if (dariImpor) {
           if (!d.nama.trim() || !d.bagian.length || d.bagian.length > 20 || d.bagian.some(function (bagian) { return !bagian.nama || bagian.nama.length > 100; })) return toast('Isi nama template dan 1–20 bagian. Nama bagian maksimal 100 karakter.', 'error');
           if (new Set(d.bagian.map(function (bagian) { return bagian.nama.toLowerCase(); })).size !== d.bagian.length) return toast('Nama bagian tidak boleh sama.', 'error');
@@ -743,7 +771,7 @@ H.template = { render: function (el) {
     };
     var bukaImpor = function () {
       var batasKb = 500;
-      var m = modal('<h2>Impor Template</h2><p>Pilih berkas Markdown (.md). Pakai satu tanda # untuk nama template dan dua tanda ## untuk setiap bagian. Akhiri judul bagian dengan ? jika opsional. Isi contoh tidak ikut diimpor.</p>' +
+      var m = modal('<h2>Impor Template</h2><p>Pilih berkas Markdown (.md). Pakai # untuk nama template, ## untuk judul bagian, dan ? di akhir judul bila opsional. Jika ada, satu baris yang diawali <strong>Petunjuk:</strong> di bawah judul akan ikut diimpor. Isi contoh lainnya tidak diambil.</p>' +
         '<p><a href="assets/contoh-template-modul-ajar.md" download>Unduh Contoh Markdown</a></p><form id="f-impor"><div class="medan"><label for="berkas-template">Berkas Markdown (maks. ' + batasKb + ' KB)</label><input id="berkas-template" type="file" accept=".md" required></div>' +
         '<div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Pratinjau</button></div></form>');
       $('#f-impor', m.el).onsubmit = function (e) {

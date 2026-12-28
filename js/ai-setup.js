@@ -96,10 +96,11 @@
     async function muat() {
       el.innerHTML = '<div class="ais-ket">Memuat penyedia AI…</div>';
       const [a, b] = await Promise.all([o.api('ai.list', {}, { fresh: true }), o.api('ai.katalog', {})]);
-      if (!a.success) { el.innerHTML = `<div class="ais-err">${esc(a.message)}</div>`; return; }
+      if (!a.success) { el.innerHTML = `<div class="ais-err">${esc(a.message)}</div>`; return a; }
       list = a.data; if (b.success) kat = b.data;
       gambar();
       list.forEach(p => { if (!MODEL[p.id] && (p.punyaKunci || p.preset === 'openrouter')) muatModel(p, false); });
+      return a;
     }
     const p_ = id => list.find(x => x.id === id);
     const rek = p => ((kat.preset[p.preset] || {}).model || []);
@@ -264,8 +265,7 @@
       const h = pan.el.querySelector('[data-hapus]');
       if (h) h.onclick = async () => { if (await o.konfirmasi('Hapus penyedia <b>' + esc(p.penyedia) + '</b> beserta kunci API-nya?', { bahaya: true, ok: 'Hapus' }) && hasil(await o.api('ai.hapus', { id: p.id }))) { pan.tutup(); delete MODEL[p.id]; o.saatBerubah(); muat(); } };
     }
-    muat();
-    return { muatUlang: muat };
+    return { muatUlang: muat, siap: muat() };
   }
 
   global.AiSetup = { pasang, pasangCss, toast: toastBawaan, esc, versi: '1.1.0' };   // pasangCss/toast/esc dipakai js/ai-akun.js

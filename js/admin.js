@@ -3,8 +3,38 @@
 H.admin = { render: function (el, tab) {
   var T = [['pengguna', 'Pengguna'], ['kode', 'Kode Akses'], ['atur', 'Jatah & Fonnte'], ['ai', 'Penyedia AI'], ['instruksi', 'Instruksi AI'], ['kritik', 'Kritik & Saran'], ['log', 'Log']];
   if (!T.some(function (t) { return t[0] === tab; })) tab = 'pengguna';
-  el.innerHTML = kepala('Admin', 'Kelola pengguna, akses, dan konfigurasi.') + '<div class="tab">' + T.map(function (t) { return '<a class="' + (t[0] === tab ? 'aktif' : '') + '" href="#/admin/' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div><div id="adm"><p class="redup">Memuat…</p></div>';
-  Adm[tab]($('#adm', el));
+  el.innerHTML = kepala('Admin', 'Kelola pengguna, akses, dan konfigurasi.', '<button class="tombol" type="button" id="adm-segarkan">Segarkan Data</button>') +
+    '<div class="tab">' + T.map(function (t) { return '<a class="' + (t[0] === tab ? 'aktif' : '') + '" href="#/admin/' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div>' +
+    '<div id="adm-status" role="status" class="kecil redup"></div><div id="adm"></div>';
+  var panel = $('#adm', el), tombol = $('#adm-segarkan', el), status = $('#adm-status', el), adaEdit = false;
+  panel.addEventListener('input', function () { adaEdit = true; });
+  var muat = function (manual) {
+    var baru = document.createElement('div');
+    tombol.disabled = true;
+    panel.inert = true;
+    status.textContent = manual ? 'Menyegarkan data tab ini…' : 'Memuat data…';
+    return Promise.resolve().then(function () { return Adm[tab](baru); }).then(function () {
+      panel.replaceChildren(baru);
+      adaEdit = false;
+      status.textContent = manual ? 'Data tab ini sudah disegarkan.' : '';
+    }).catch(function (e) {
+      status.textContent = 'Data belum berhasil dimuat. Silakan coba lagi.';
+      if (el.isConnected) gagal(e);
+    }).finally(function () {
+      panel.inert = false;
+      tombol.disabled = false;
+    });
+  };
+  tombol.onclick = function () {
+    if (tombol.disabled) return;
+    if (!adaEdit) return muat(true);
+    tombol.disabled = true;
+    return tanya('Menyegarkan tab akan mereset isian yang belum disimpan. Lanjutkan?', 'Segarkan Data').then(function (ya) {
+      if (ya) return muat(true);
+      tombol.disabled = false;
+    });
+  };
+  return muat(false);
 } };
 function tabel(judul, baris) {
   var wadah = document.createElement('template');
@@ -27,16 +57,16 @@ var Adm = {
         }).join(''));
       });
     };
-    muat().catch(gagal);
     el.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.foto) return aksi(b, function () { return API.panggil('profil.foto', { id: b.dataset.foto }).then(function (f) { modal('<img alt="Foto" src="' + esc(f) + '" style="width:100%"><div class="baris kanan"><button class="tombol" data-tutup>Tutup</button></div>'); }); });
       if (!b.dataset.id) return;
       tanya(b.textContent + ' pengguna ini?', 'Ya').then(function (ya) { if (ya) aksi(b, function () { return API.panggil('admin.penggunaUbah', { id: b.dataset.id, status: b.dataset.status, peran: b.dataset.peran }).then(muat); }); });
     };
+    return muat();
   },
   kode: function (el) {
-    el.innerHTML = '<div class="kartu"><div class="baris antara"><h2>Permintaan &amp; Kode Akses</h2><button class="tombol mini" id="kd-muat">Muat Ulang</button></div>' +
+    el.innerHTML = '<div class="kartu"><h2>Permintaan &amp; Kode Akses</h2>' +
       '<p class="redup">Permintaan baru tampil paling atas. Pilih masa dan kanal, lalu klik Buat Kode. Masa akses dihitung sejak guru mengaktifkan kode.</p><div id="kd"><p class="redup">Memuat…</p></div></div>' +
       '<details class="kartu"><summary>Buat Kode Manual</summary><form id="f-kd"><div class="grid2"><div class="medan"><label>Masa berlaku</label><input name="durasi" type="number" min="1" max="60" value="6" required></div><div class="medan"><label>Satuan</label><select name="satuan"><option value="bulan">Bulan</option><option value="tahun">Tahun</option></select></div>' +
       '<div class="medan"><label>Nama guru</label><input name="nama" required></div><div class="medan"><label>Nomor WA</label><input name="wa" inputmode="tel"></div><div class="medan"><label>Email</label><input name="email" type="email"></div></div><div class="baris kanan"><button class="tombol utama">Buat Kode</button></div></form></details>';
@@ -60,8 +90,6 @@ var Adm = {
         }).join(''));
       });
     };
-    muat().catch(gagal);
-    $('#kd-muat', el).onclick = function () { aksi(this, muat); };
     $('#kd', el).onclick = function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; var id = b.dataset.id;
       if (b.dataset.a === 'siapkan') {
@@ -91,16 +119,22 @@ var Adm = {
       e.preventDefault(); var f = e.target, d = Object.fromEntries(new FormData(f));
       aksi(e.submitter, function () { return API.panggil('admin.kodeBuat', d).then(function (k) { f.reset(); hasilKode(k, muat); return muat(); }); });
     };
+    return muat();
   },
   atur: function (el) {
-    API.panggil('admin.atur').then(function (a) {
+    return API.panggil('admin.atur').then(function (a) {
       el.innerHTML = '<div class="kartu"><form id="f-a"><div class="grid2"><div class="medan"><label>Jatah AI bersama per guru per hari</label><input name="jatah" type="number" min="0" value="' + esc(a.jatah) + '"></div><div class="medan"><label>Batas total pesan Chat WA per hari</label><input name="batasWa" type="number" min="0" value="' + esc(a.batasWa) + '"></div>' +
         '<div class="medan"><label>Nomor WA Admin</label><input name="waAdmin" value="' + esc(a.waAdmin) + '" placeholder="08xxxxxxxxxx"></div><div class="medan"><label>Alamat aplikasi (dicantumkan di pesan kode)</label><input name="appUrl" value="' + esc(a.appUrl) + '" placeholder="https://…"></div></div>' +
         '<div class="medan"><label>Token Fonnte</label><input name="fonnte" type="password" autocomplete="off" placeholder="' + esc(a.fonnte || 'Belum diisi') + '"></div><div class="baris kanan"><button class="tombol utama">Simpan</button></div></form></div>';
-      $('#f-a', el).onsubmit = function (e) { e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); aksi(e.submitter, function () { return API.panggil('admin.aturSimpan', d).then(function () { toast('Pengaturan disimpan.', 'sukses'); Adm.atur(el); }); }); };
-    }).catch(gagal);
+      $('#f-a', el).onsubmit = function (e) { e.preventDefault(); var d = Object.fromEntries(new FormData(e.target)); aksi(e.submitter, function () { return API.panggil('admin.aturSimpan', d).then(function () { toast('Pengaturan disimpan.', 'sukses'); return Adm.atur(el); }); }); };
+    });
   },
-  ai: function (el) { el.innerHTML = ''; var w = document.createElement('div'); el.appendChild(w); AiSetup.pasang(w, { api: function (a, d) { return API.mentah(a, d); }, toast: toast }); },
+  ai: function (el) {
+    var w = document.createElement('div'); el.appendChild(w);
+    return AiSetup.pasang(w, { api: function (a, d) { return API.mentah(a, d); }, toast: toast }).siap.then(function (r) {
+      if (!r.success) throw new Error(r.message || 'Daftar penyedia AI gagal dimuat.');
+    });
+  },
   instruksi: function (el) {
     var NAMA = { penyusun: 'Penyusun RPP', halus: 'Haluskan Bahasa', sinta: 'Artikel SINTA', audit: 'Audit dan pemeriksaan' }, f = 'penyusun', semua = [];
     var gambar = function (r) {
@@ -114,7 +148,7 @@ var Adm = {
       $('#b-uji', el).onclick = function () { var d = { isi: $('#isi-ins', el).value, contoh: $('#contoh', el).value }; aksi(this, function () { return API.panggil('admin.instruksiUji', d).then(function (t) { $('#uji-hasil', el).textContent = t; }); }); };
       $$('[data-p]', el).forEach(function (b) { b.onclick = function () { aksi(b, function () { return API.panggil('admin.instruksiPulihkan', { id: b.dataset.p }).then(gambar); }); }; });
     };
-    API.panggil('admin.instruksi').then(gambar).catch(gagal);
+    return API.panggil('admin.instruksi').then(gambar);
   },
   kritik: function (el) {
     var STATUS = ['Baru', 'Dipertimbangkan', 'Dikerjakan', 'Selesai', 'Tidak dilanjutkan'], semua = [];
@@ -123,7 +157,6 @@ var Adm = {
     var gambar = function () {
       $('#ks', el).innerHTML = saring().map(function (x) { return '<div class="kartu" data-id="' + esc(x.id) + '"><div class="baris"><strong>' + esc(x.nama) + '</strong><span class="badge biru">' + esc(x.jenis) + '</span><span class="kecil redup">' + esc(x.menu) + ' · ' + waktu(x.dibuat) + (x.nilai ? ' · ' + esc(x.nilai) + '/5' : '') + '</span></div><p style="white-space:pre-wrap;margin:8px 0">' + esc(x.pesan) + '</p><textarea placeholder="Balasan…">' + esc(x.balasan) + '</textarea><div class="baris kanan" style="margin-top:8px"><select style="width:auto">' + opsi(STATUS, x.status) + '</select><button class="tombol mini utama">Simpan</button></div></div>'; }).join('') || '<div class="kosong">Belum ada kiriman.</div>';
     };
-    API.panggil('admin.kritik').then(function (r) { semua = r; gambar(); }).catch(gagal);
     $('#fj', el).onchange = $('#fs', el).onchange = gambar;
     $('#ks', el).onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return; var k = b.closest('[data-id]'), d = { id: k.dataset.id, status: $('select', k).value, balasan: $('textarea', k).value };
@@ -134,8 +167,9 @@ var Adm = {
       var b = [['Tanggal', 'Nama', 'Jenis', 'Menu', 'Pesan', 'Nilai', 'Status', 'Balasan']].concat(saring().map(function (x) { return [tgl(x.dibuat), x.nama, x.jenis, x.menu, x.pesan, x.nilai, x.status, x.balasan]; }));
       unduhBlob(new Blob(['\ufeff' + b.map(function (r) { return r.map(sel).join(','); }).join('\r\n')], { type: 'text/csv' }), 'kritik_saran.csv');
     };
+    return API.panggil('admin.kritik').then(function (r) { semua = r; gambar(); });
   },
-  log: function (el) { API.panggil('admin.log').then(function (r) { el.innerHTML = tabel(['Waktu', 'Email', 'Aksi', 'Objek', 'Hasil'], r.map(function (x) { return '<tr><td>' + waktu(x.waktu) + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.aksi) + '</td><td>' + esc(x.objek) + '</td><td>' + esc(x.hasil) + '</td></tr>'; }).join('')); }).catch(gagal); }
+  log: function (el) { return API.panggil('admin.log').then(function (r) { el.innerHTML = tabel(['Waktu', 'Email', 'Aksi', 'Objek', 'Hasil'], r.map(function (x) { return '<tr><td>' + waktu(x.waktu) + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.aksi) + '</td><td>' + esc(x.objek) + '</td><td>' + esc(x.hasil) + '</td></tr>'; }).join('')); }); }
 };
 function kirimKodeFonnte(id, muat) {
   return API.panggil('admin.kodeFonnte', { id: id }).then(function () {

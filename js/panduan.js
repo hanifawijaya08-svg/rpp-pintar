@@ -87,6 +87,7 @@ H.panduan = {
         Demo ? 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Pesan dikirim ke Admin sebagai Pengunjung Demo; jangan cantumkan data pribadi atau rahasia. Riwayat hanya ada selama sesi ini dan balasan Admin tidak muncul di Demo.' : 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
       ], 'kritik') : '') +
       (menu.indexOf('admin') >= 0 ? topik('Admin', [
+        'Klik <strong>Segarkan Data</strong> untuk memuat ulang tab Admin yang sedang dibuka, misalnya saat ada permintaan kode baru. Tombol ini tidak menghapus data atau cache server.',
         '<strong>Pengguna:</strong> lihat akun, masa akses, dan pemakaian AI. Aktifkan atau nonaktifkan akun dan ubah peran jika diperlukan.',
         '<strong>Kode Akses:</strong> permintaan guru muncul di bagian atas tabel. Pilih <strong>Masa</strong> dan kanal di kolom <strong>Kirim</strong>, lalu klik <strong>Buat Kode</strong> dan <strong>Kirim Kode</strong>. Pilihan awalnya <strong>WA (Fonnte)</strong>. Jika Fonnte gagal, klik <strong>Pakai Email</strong> untuk mengirim kode yang sama melalui Gmail Admin. Opsi <strong>Buat Kode Manual</strong> tetap tersedia.',
         '<strong>Jatah &amp; Fonnte:</strong> atur batas pemakaian AI dan pengaturan notifikasi WhatsApp.',

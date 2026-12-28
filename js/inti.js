@@ -113,7 +113,7 @@ var App = {
       jedaUkuranGoogle = setTimeout(App.ukuranTombolGoogle, 120);
     });
     var lama = null; try { lama = JSON.parse(sessionStorage.getItem('rpp_boot')); } catch (e) { }
-    if (API.token && lama) {                              // muat ulang tanpa menunggu server
+    if (API.token && lama && lama.me && lama.me.aktif) {   // muat ulang tanpa menunggu server
       App.terapkan(lama);
       API.panggil('auth.boot').then(App.terapkanDiam).catch(function (e) { toast(e.message, 'error'); });
       return;
@@ -136,11 +136,11 @@ var App = {
     var beda = JSON.stringify([b.me, b.dokumen]) !== JSON.stringify([S.me, S.dok]);
     S.me = b.me; S.jatah = b.jatah; S.dok = b.dokumen; App.simpanBoot();
     if (beda && /^#\/(beranda)?$/.test(location.hash || '#/')) App.rute();
-    if (!b.me.aktif) App.layarKode();
+    if (!b.me.aktif) App.layarKode(b.permintaanKode);
   },
   terapkan: function (b) {
     S.me = b.me; S.jatah = b.jatah; S.dok = b.dokumen; App.simpanBoot();
-    if (!S.me.aktif) return App.layarKode();
+    if (!S.me.aktif) return App.layarKode(b.permintaanKode);
     App.kerangka(); App.rute();
     if (S.me.adaFoto && !Demo) API.panggil('profil.foto').then(function (f) { S.foto = f; App.gambarAvatar(); }).catch(function () { });
     if (window.AiAkun && !Demo) AiAkun.tangani({ api: function (a, d) { return API.mentah(a, d); }, toast: toast });
@@ -234,6 +234,7 @@ var App = {
       tanya('Untuk mengajukan kode, keluar dari Demo dan masuk dengan akun Google. Lanjut ke halaman masuk?', 'Ke halaman masuk').then(function (ya) { if (ya) App.keluar(); });
       return;
     }
+    var status = $('#status-minta-kode');
     var m = modal('<h2>Minta Kode Akses</h2><p>Permintaan akan masuk ke daftar Admin. Gunakan akun Google ini juga saat mengaktifkan kode.</p>' +
       '<p class="redup">Email cadangan: ' + esc(S.me.email) + '</p><form id="f-minta-kode"><div class="medan"><label for="minta-wa">Nomor WhatsApp (wajib)</label>' +
       '<input id="minta-wa" name="wa" type="tel" autocomplete="tel" required maxlength="25" aria-describedby="minta-wa-info" placeholder="08xxxxxxxxxx" value="' + esc(S.me.nomor_wa || '') + '"><small id="minta-wa-info">Kode dikirim lewat WhatsApp. Jika gagal, Admin bisa mengirimnya ke email Google Anda.</small></div>' +
@@ -244,22 +245,50 @@ var App = {
       aksi(e.submitter, function () {
         return API.panggil('auth.mintaKode', d).then(function (r) {
           m.tutup();
-          $('#status-minta-kode').textContent = r.sudahAda ? 'Permintaan Anda sudah tercatat. Tidak perlu mengajukan lagi.' : 'Permintaan tercatat. Cek WhatsApp Anda atau email jika pengiriman WhatsApp gagal.';
+          if (status && status.isConnected) App.gambarStatusKode(r.permintaanKode || { status: 'menunggu' });
         });
       });
     };
   },
-  layarKode: function () {
+  gambarStatusKode: function (permintaan) {
+    var pesan = {
+      menunggu: ['Menunggu Admin', 'Permintaan sudah tercatat. Anda tidak perlu mengajukan lagi.'],
+      siap: ['Kode Disiapkan', 'Admin sudah membuat kode. Tunggu pesan WhatsApp atau email, lalu masukkan kodenya di atas.'],
+      whatsapp: ['Cek WhatsApp', 'Fonnte menerima pengiriman kode. Cek WhatsApp pada nomor yang Anda daftarkan.'],
+      email: ['Cek Email', 'Kode sudah dikirim ke email Google Anda. Jika belum terlihat, periksa folder Spam.'],
+      wa_belum_berhasil: ['Pengiriman WhatsApp Belum Berhasil', 'Admin dapat mengirim kode lewat email. Tidak perlu mengajukan ulang.'],
+      dibatalkan: ['Permintaan Dibatalkan', 'Jika masih membutuhkan akses, Anda bisa mengajukan permintaan baru.']
+    };
+    var status = permintaan && permintaan.status;
+    var info = Object.prototype.hasOwnProperty.call(pesan, status) ? pesan[status] : null;
+    $('#status-minta-kode').innerHTML = info ? '<div class="kotak"><strong>' + info[0] + '</strong><div>' + info[1] + '</div></div>' : '';
+    $('#btn-minta-kode').hidden = !!info && status !== 'dibatalkan';
+  },
+  layarKode: function (permintaan) {
     $('#chat-admin-melayang').hidden = true;
     $('#modal-akar').innerHTML = '';
     var habis = S.me && S.me.berakhir;
     $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTampilan() + '</div><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
-      '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan. Gunakan Minta Kode Akses untuk meminta kode baru.' : 'Belum punya kode? Pilih Minta Kode Akses agar permintaan Anda tercatat di Admin.') + '</div>' +
+      '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan.' : 'Masukkan kode yang diberikan Admin untuk mengaktifkan akun Anda.') + '</div>' +
       '<form id="f-kode"><input name="kode" aria-label="Kode akses" placeholder="Tempel kode dari Admin" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
       '<button class="tombol lebar" id="btn-minta-kode">Minta Kode Akses</button><div class="kecil" id="status-minta-kode" role="status"></div>' +
+      '<button class="tombol lebar" id="btn-status-kode">Segarkan Status</button>' +
       '<button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
     $('#btn-keluar').onclick = function () { App.keluar(); };
     $('#btn-minta-kode').onclick = App.mintaKode;
+    var segarkan = $('#btn-status-kode');
+    segarkan.onclick = function () {
+      var tombolMinta = $('#btn-minta-kode');
+      tombolMinta.disabled = true;
+      return aksi(segarkan, function () {
+        return API.panggil('auth.statusKode').then(function (r) {
+          if (!segarkan.isConnected) return;
+          App.gambarStatusKode(r);
+          if (!r) $('#status-minta-kode').textContent = 'Belum ada permintaan kode akses.';
+        });
+      }).finally(function () { tombolMinta.disabled = false; });
+    };
+    App.gambarStatusKode(permintaan);
     $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     $('#f-kode').onsubmit = function (e) {
       e.preventDefault(); var k = e.target.kode.value;

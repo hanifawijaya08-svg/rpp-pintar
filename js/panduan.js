@@ -3,6 +3,7 @@
 var panduanMasuk = [
   'Klik tombol masuk dengan Google, lalu pilih akun Gmail yang Anda gunakan untuk mengajar.',
   'Jika muncul <strong>Masukkan Kode Akses</strong> dan belum punya kode, pilih <strong>Minta Kode Akses</strong> dan isi nomor WhatsApp aktif. Admin mengirim kode lewat WhatsApp atau lewat email Google Anda jika pengiriman WhatsApp gagal. Gunakan akun Google yang sama, masukkan kode, lalu tekan <strong>Aktifkan</strong>.',
+  'Sudah mengajukan kode? Lihat status permintaan di layar aktivasi atau tekan <strong>Segarkan Status</strong>. Jika masih menunggu Admin, Anda tidak perlu mengajukan ulang.',
   'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, tekan tombol menu di kiri atas untuk melihat pilihan.',
   'Ingin mencoba dulu? Pilih <strong>Coba Demo</strong> di halaman masuk. Demo memakai data contoh dan tidak menyimpan hasil pekerjaan Anda. Khusus Kritik &amp; Saran, pesan benar-benar dikirim ke Admin.'
 ];

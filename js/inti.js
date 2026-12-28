@@ -152,6 +152,7 @@ var App = {
     location.hash = ''; App.layarMasuk(); toast(pesan);
   },
   layarMasuk: function () {
+    $('#chat-admin-melayang').hidden = true;
     $('#modal-akar').innerHTML = '';
     $('#app').innerHTML = '<main class="halaman-masuk">' +
       '<video class="video-masuk" id="video-masuk" muted loop playsinline preload="none" aria-hidden="true" poster="assets/latar-login.webp" src="assets/latar-login.mp4"></video>' +
@@ -164,10 +165,8 @@ var App = {
       '<div class="baris antara"><span class="badge biru">AKUN GURU &amp; ADMIN</span>' + App.pilihanTampilan() + '</div><h2 id="judul-panel-masuk">Masuk ke RPP Pintar</h2><p class="redup">Gunakan akun Google. Jika diminta, aktifkan akun dengan kode dari Admin.</p>' +
       '<div id="tombol-google"><span class="redup kecil">Menyiapkan tombol Google…</span></div>' +
       '<div class="opsi-masuk"><button class="tombol" id="btn-demo" type="button">Coba Demo</button><button class="tombol" id="btn-panduan" type="button">' + ik('panduan') + ' Panduan Masuk</button></div>' +
-      '<button class="tombol bantuan-masuk" id="btn-wa" type="button">' + ik('chat') + ' Chat WA Admin</button>' +
       '<details class="privasi-masuk"><summary>Bagaimana data saya digunakan?</summary><p>Nama, email Gmail, dan profil mengajar dipakai untuk menyusun dokumen. Isi dokumen tersimpan di Google Sheets milik pengelola, dan bagian yang disusun AI dikirim ke penyedia AI. Jangan masukkan data pribadi siswa. Kotak masuk email Anda tidak dibaca.</p></details>' +
       '</section><div class="kontrol-masuk"><button class="tombol" id="kontrol-video-masuk" type="button">Putar animasi latar</button></div></div></main>';
-    $('#btn-wa').onclick = App.chatWa;
     $('#btn-demo').onclick = App.mulaiDemo;
     $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     App.siapkanLatarMasuk();
@@ -251,14 +250,15 @@ var App = {
     };
   },
   layarKode: function () {
+    $('#chat-admin-melayang').hidden = true;
     $('#modal-akar').innerHTML = '';
     var habis = S.me && S.me.berakhir;
     $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTampilan() + '</div><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
-      '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan.' : 'Akun baru memerlukan kode dari Admin.') + '</div>' +
+      '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan. Gunakan Minta Kode Akses untuk meminta kode baru.' : 'Belum punya kode? Pilih Minta Kode Akses agar permintaan Anda tercatat di Admin.') + '</div>' +
       '<form id="f-kode"><input name="kode" aria-label="Kode akses" placeholder="Tempel kode dari Admin" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
       '<button class="tombol lebar" id="btn-minta-kode">Minta Kode Akses</button><div class="kecil" id="status-minta-kode" role="status"></div>' +
-      '<button class="tombol lebar" id="btn-wa">Chat WA Admin</button><button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
-    $('#btn-wa').onclick = App.chatWa; $('#btn-keluar').onclick = function () { App.keluar(); };
+      '<button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
+    $('#btn-keluar').onclick = function () { App.keluar(); };
     $('#btn-minta-kode').onclick = App.mintaKode;
     $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     $('#f-kode').onsubmit = function (e) {
@@ -274,6 +274,7 @@ var App = {
     return m;
   },
   kerangka: function () {
+    $('#chat-admin-melayang').hidden = Demo;
     var menu = App.menu(), buat = ['buat', 'Buat RPP Baru', 'tambah'];
     var singkat = { buat: 'Buat RPP', asisten: 'Asisten', sinta: 'SINTA', kritik: 'Saran', profil: 'Profil' };
     var tautan = function (item, kelas, ringkas) {

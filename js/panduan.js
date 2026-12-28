@@ -19,8 +19,9 @@ function unduhPanduan() {
 
 H.panduan = {
   bukaMasuk: function () {
-    modal('<h2>Panduan Masuk</h2>' + langkahPanduan(panduanMasuk, 'ol') + '<p class="kotak awas">' + panduanGalat + '</p>' +
-      '<div class="baris kanan">' + unduhPanduan() + '<button class="tombol" type="button" data-tutup>Tutup</button></div>');
+    var panduan = modal('<h2>Panduan Masuk</h2>' + langkahPanduan(panduanMasuk, 'ol') + '<p class="kotak awas">' + panduanGalat + '</p>' +
+      '<div class="baris kanan"><button class="tombol" id="bantuan-login" type="button">Hubungi Admin untuk Kendala Masuk</button>' + unduhPanduan() + '<button class="tombol" type="button" data-tutup>Tutup</button></div>');
+    $('#bantuan-login', panduan.el).onclick = function () { panduan.tutup(); App.chatWa(); };
   },
   render: function (el) {
     var menu = App.menu().map(function (item) { return item[0]; });

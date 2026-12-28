@@ -2,7 +2,7 @@
 
 var panduanMasuk = [
   'Klik tombol masuk dengan Google, lalu pilih akun Gmail yang Anda gunakan untuk mengajar.',
-  'Jika muncul <strong>Masukkan Kode Akses</strong>, masukkan kode dari Admin lalu tekan <strong>Aktifkan</strong>. Kalau belum punya kode atau masa akses habis, pilih <strong>Chat WA Admin</strong> dan isi formulir bantuan.',
+  'Jika muncul <strong>Masukkan Kode Akses</strong> dan belum punya kode, pilih <strong>Minta Kode Akses</strong> dan isi nomor WhatsApp aktif. Admin mengirim kode lewat WhatsApp atau lewat email Google Anda jika pengiriman WhatsApp gagal. Gunakan akun Google yang sama, masukkan kode, lalu tekan <strong>Aktifkan</strong>.',
   'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, tekan tombol menu di kiri atas untuk melihat pilihan.',
   'Ingin mencoba dulu? Pilih <strong>Coba Demo</strong> di halaman masuk. Demo memakai data contoh dan tidak menyimpan hasil pekerjaan Anda. Khusus Kritik &amp; Saran, pesan benar-benar dikirim ke Admin.'
 ];
@@ -87,7 +87,7 @@ H.panduan = {
       ], 'kritik') : '') +
       (menu.indexOf('admin') >= 0 ? topik('Admin', [
         '<strong>Pengguna:</strong> lihat akun, masa akses, dan pemakaian AI. Aktifkan atau nonaktifkan akun dan ubah peran jika diperlukan.',
-        '<strong>Kode Akses:</strong> buat kode dan atur masa berlaku. Salin atau kirim kode saat ditampilkan; kode hanya terlihat sekali. Pilih <strong>Perpanjang</strong> untuk menambah masa berlaku atau <strong>Cabut</strong> untuk membatalkan kode.',
+        '<strong>Kode Akses:</strong> permintaan guru muncul di bagian atas tabel. Pilih <strong>Masa</strong> dan kanal di kolom <strong>Kirim</strong>, lalu klik <strong>Buat Kode</strong> dan <strong>Kirim Kode</strong>. Pilihan awalnya <strong>WA (Fonnte)</strong>. Jika Fonnte gagal, klik <strong>Pakai Email</strong> untuk mengirim kode yang sama melalui Gmail Admin. Opsi <strong>Buat Kode Manual</strong> tetap tersedia.',
         '<strong>Jatah &amp; Fonnte:</strong> atur batas pemakaian AI dan pengaturan notifikasi WhatsApp.',
         '<strong>Penyedia AI:</strong> kelola penyedia, model, kunci, dan urutan prioritas. Tekan <strong>Uji</strong> untuk mengecek koneksi.',
         '<strong>Instruksi AI:</strong> pilih fungsi, uji instruksi dengan contoh, lalu simpan versi baru. Pulihkan versi lama jika perlu.',

@@ -230,14 +230,36 @@ var App = {
       });
     };
   },
+  mintaKode: function () {
+    if (Demo) {
+      tanya('Untuk mengajukan kode, keluar dari Demo dan masuk dengan akun Google. Lanjut ke halaman masuk?', 'Ke halaman masuk').then(function (ya) { if (ya) App.keluar(); });
+      return;
+    }
+    var m = modal('<h2>Minta Kode Akses</h2><p>Permintaan akan masuk ke daftar Admin. Gunakan akun Google ini juga saat mengaktifkan kode.</p>' +
+      '<p class="redup">Email cadangan: ' + esc(S.me.email) + '</p><form id="f-minta-kode"><div class="medan"><label for="minta-wa">Nomor WhatsApp (wajib)</label>' +
+      '<input id="minta-wa" name="wa" type="tel" autocomplete="tel" required maxlength="25" aria-describedby="minta-wa-info" placeholder="08xxxxxxxxxx" value="' + esc(S.me.nomor_wa || '') + '"><small id="minta-wa-info">Kode dikirim lewat WhatsApp. Jika gagal, Admin bisa mengirimnya ke email Google Anda.</small></div>' +
+      '<div class="baris kanan"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Ajukan Permintaan</button></div></form>');
+    $('#f-minta-kode', m.el).onsubmit = function (e) {
+      e.preventDefault();
+      var d = Object.fromEntries(new FormData(e.target));
+      aksi(e.submitter, function () {
+        return API.panggil('auth.mintaKode', d).then(function (r) {
+          m.tutup();
+          $('#status-minta-kode').textContent = r.sudahAda ? 'Permintaan Anda sudah tercatat. Tidak perlu mengajukan lagi.' : 'Permintaan tercatat. Cek WhatsApp Anda atau email jika pengiriman WhatsApp gagal.';
+        });
+      });
+    };
+  },
   layarKode: function () {
     $('#modal-akar').innerHTML = '';
     var habis = S.me && S.me.berakhir;
     $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTampilan() + '</div><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
       '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan.' : 'Akun baru memerlukan kode dari Admin.') + '</div>' +
-      '<form id="f-kode"><input name="kode" placeholder="RPP-XXXX-XXXX" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
+      '<form id="f-kode"><input name="kode" aria-label="Kode akses" placeholder="Tempel kode dari Admin" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
+      '<button class="tombol lebar" id="btn-minta-kode">Minta Kode Akses</button><div class="kecil" id="status-minta-kode" role="status"></div>' +
       '<button class="tombol lebar" id="btn-wa">Chat WA Admin</button><button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
     $('#btn-wa').onclick = App.chatWa; $('#btn-keluar').onclick = function () { App.keluar(); };
+    $('#btn-minta-kode').onclick = App.mintaKode;
     $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     $('#f-kode').onsubmit = function (e) {
       e.preventDefault(); var k = e.target.kode.value;
@@ -278,7 +300,7 @@ var App = {
     kerangka.onkeydown = function (e) { if (e.key === 'Escape' && kerangka.classList.contains('menu-terbuka')) { aturMenu(false); tombolMenu.focus(); } };
     if (!Demo) $('#avatar').onclick = function () { location.hash = '#/profil'; };
     $('#btn-logout').onclick = function () { App.keluar(); };
-    if (Demo) { $('#btn-minta').onclick = App.chatWa; $('#btn-keluar-demo').onclick = function () { App.keluar(); }; }
+    if (Demo) { $('#btn-minta').onclick = App.mintaKode; $('#btn-keluar-demo').onclick = function () { App.keluar(); }; }
   },
   gambarAvatar: function () {
     var a = $('#avatar'); if (!a) return;

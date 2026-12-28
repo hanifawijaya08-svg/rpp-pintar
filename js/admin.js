@@ -36,21 +36,54 @@ var Adm = {
     };
   },
   kode: function (el) {
-    el.innerHTML = '<div class="kartu"><h2>Buat Kode Akses</h2><form id="f-kd"><div class="grid2"><div class="medan"><label>Masa berlaku</label><input name="durasi" type="number" min="1" max="60" value="6" required></div><div class="medan"><label>Satuan</label><select name="satuan"><option value="bulan">Bulan</option><option value="tahun">Tahun</option></select></div>' +
-      '<div class="medan"><label>Nama guru</label><input name="nama" required></div><div class="medan"><label>Nomor WA</label><input name="wa" inputmode="tel"></div><div class="medan"><label>Email</label><input name="email" type="email"></div></div><div class="baris kanan"><button class="tombol utama">Buat Kode</button></div></form></div><div id="kd"><p class="redup">Memuat…</p></div>';
+    el.innerHTML = '<div class="kartu"><div class="baris antara"><h2>Permintaan &amp; Kode Akses</h2><button class="tombol mini" id="kd-muat">Muat Ulang</button></div>' +
+      '<p class="redup">Permintaan baru tampil paling atas. Pilih masa dan kanal, lalu klik Buat Kode. Masa akses dihitung sejak guru mengaktifkan kode.</p><div id="kd"><p class="redup">Memuat…</p></div></div>' +
+      '<details class="kartu"><summary>Buat Kode Manual</summary><form id="f-kd"><div class="grid2"><div class="medan"><label>Masa berlaku</label><input name="durasi" type="number" min="1" max="60" value="6" required></div><div class="medan"><label>Satuan</label><select name="satuan"><option value="bulan">Bulan</option><option value="tahun">Tahun</option></select></div>' +
+      '<div class="medan"><label>Nama guru</label><input name="nama" required></div><div class="medan"><label>Nomor WA</label><input name="wa" inputmode="tel"></div><div class="medan"><label>Email</label><input name="email" type="email"></div></div><div class="baris kanan"><button class="tombol utama">Buat Kode</button></div></form></details>';
     var muat = function () {
       return API.panggil('admin.kode').then(function (r) {
         $('#kd', el).innerHTML = tabel(['Penerima', 'Masa', 'Dipakai', 'Berakhir', 'Status', 'Kirim', 'Aksi'], r.map(function (k) {
           var habisDekat = k.status === 'Aktif' && new Date(k.berakhir) - Date.now() < 30 * 864e5;
-          return '<tr><td>' + esc(k.nama) + '<div class="kecil redup">' + esc(k.email || k.wa) + '</div></td><td>' + esc(k.durasi) + ' ' + esc(k.satuan) + '</td><td>' + esc(k.dipakai || '-') + '</td><td>' + tgl(k.berakhir) + (habisDekat ? ' <span class="badge awas">segera habis</span>' : '') + '</td><td><span class="badge ' + (k.status === 'Aktif' ? 'sukses' : k.status === 'Dicabut' ? 'bahaya' : '') + '">' + esc(k.status) + '</span></td><td>' + esc(k.statusKirim) + '</td><td><div class="baris">' +
-            (k.status === 'Dicabut' ? '' : '<button class="tombol mini" data-id="' + esc(k.id) + '" data-a="perpanjang">Perpanjang</button><button class="tombol mini bahaya" data-id="' + esc(k.id) + '" data-a="cabut">Cabut</button>') + '</div></td></tr>';
+          var tunggu = k.permintaan && k.status === 'Menunggu', siap = k.permintaan && k.status === 'Belum dipakai';
+          var kontak = esc(k.email || k.wa) + (k.permintaan && k.wa ? '<br>WA: ' + esc(k.wa) : '') + (k.permintaan ? '<br>Diminta ' + tgl(k.dibuat) : '');
+          var masa = tunggu ? '<div class="baris"><input name="durasi" type="number" aria-label="Lama akses" min="1" max="60" value="6" required style="width:5em"><select name="satuan" aria-label="Satuan masa akses" style="width:auto"><option value="bulan">Bulan</option><option value="tahun">Tahun</option></select></div>' : (k.durasi ? esc(k.durasi) + ' ' + esc(k.satuan) : '-');
+          var kanal = k.wa && !/Email|Gagal \(WA\)/.test(k.statusKirim) ? 'WA' : 'Email';
+          var statusKirim = k.statusKirim === 'WA' ? 'Diterima Fonnte' : k.statusKirim === 'Email' ? 'Terkirim via Email' : k.statusKirim;
+          var kirim = (tunggu || siap ? '<select name="kanal" aria-label="Kanal pengiriman" style="width:auto">' +
+            (k.wa ? '<option value="WA"' + (kanal === 'WA' ? ' selected' : '') + '>WA (Fonnte)</option>' : '') + '<option value="Email"' + (kanal === 'Email' ? ' selected' : '') + '>Email</option></select>' : '') +
+            (statusKirim ? '<div class="kecil redup">' + esc(statusKirim) + '</div>' : tunggu || siap ? '' : '-');
+          var id = esc(k.id);
+          return '<tr><td>' + esc(k.nama) + '<div class="kecil redup">' + kontak + '</div></td><td>' + masa + '</td><td>' + esc(k.dipakai || '-') + '</td><td>' + tgl(k.berakhir) + (habisDekat ? ' <span class="badge awas">segera habis</span>' : '') + '</td><td><span class="badge ' + (k.status === 'Aktif' ? 'sukses' : k.status === 'Dicabut' ? 'bahaya' : tunggu ? 'awas' : '') + '">' + esc(k.status) + '</span></td><td>' + kirim + '</td><td><div class="baris">' +
+            (tunggu ? '<button class="tombol utama mini" data-id="' + id + '" data-a="siapkan">Buat Kode</button>' : '') +
+            (siap ? '<button class="tombol utama mini" data-id="' + id + '" data-a="kirim">' + (/^(WA|Email)$/.test(k.statusKirim) ? 'Kirim Ulang' : 'Kirim Kode') + '</button>' : '') +
+            (k.status === 'Dicabut' ? '' : (tunggu ? '' : '<button class="tombol mini" data-id="' + id + '" data-a="perpanjang">Perpanjang</button>') + '<button class="tombol mini bahaya" data-id="' + id + '" data-a="' + (tunggu ? 'batalkan">Batalkan' : 'cabut">Cabut') + '</button>') + '</div></td></tr>';
         }).join(''));
       });
     };
     muat().catch(gagal);
+    $('#kd-muat', el).onclick = function () { aksi(this, muat); };
     $('#kd', el).onclick = function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return; var id = b.dataset.id;
-      if (b.dataset.a === 'cabut') return tanya('Cabut kode ini? Akses guru yang memakainya berhenti.', 'Cabut').then(function (ya) { if (ya) aksi(b, function () { return API.panggil('admin.kodeUbah', { id: id, aksi: 'cabut' }).then(muat); }); });
+      if (b.dataset.a === 'siapkan') {
+        var baris = b.closest('tr'), durasi = $('[name="durasi"]', baris), satuan = $('[name="satuan"]', baris).value;
+        durasi.max = satuan === 'tahun' ? 10 : 60;
+        if (!durasi.reportValidity()) return;
+        return aksi(b, function () {
+          return API.panggil('admin.kodeSiapkan', { id: id, durasi: durasi.value, satuan: satuan, kanal: $('[name="kanal"]', baris).value }).then(function () {
+            toast('Kode siap dikirim.', 'sukses'); return muat();
+          });
+        });
+      }
+      if (b.dataset.a === 'kirim') {
+        var d = { id: id, kanal: $('[name="kanal"]', b.closest('tr')).value };
+        return aksi(b, function () { return d.kanal === 'WA' ? kirimKodeFonnte(d.id, muat) : bukaEmailKode(d.id, muat); });
+      }
+      if (b.dataset.a === 'cabut' || b.dataset.a === 'batalkan') {
+        var batal = b.dataset.a === 'batalkan';
+        return tanya(batal ? 'Batalkan permintaan kode ini?' : 'Cabut kode ini? Akses guru yang memakainya berhenti.', batal ? 'Batalkan Permintaan' : 'Cabut').then(function (ya) {
+          if (ya) return aksi(b, function () { return API.panggil('admin.kodeUbah', { id: id, aksi: b.dataset.a }).then(muat); });
+        });
+      }
       var m = modal('<h2>Perpanjang</h2><form id="f-pj"><div class="grid2"><input name="durasi" type="number" min="1" max="60" value="6"><select name="satuan"><option value="bulan">Bulan</option><option value="tahun">Tahun</option></select></div><div class="baris kanan" style="margin-top:12px"><button type="button" class="tombol" data-tutup>Batal</button><button class="tombol utama">Perpanjang</button></div></form>');
       $('#f-pj', m.el).onsubmit = function (ev) { ev.preventDefault(); var d = Object.fromEntries(new FormData(ev.target)); d.id = id; d.aksi = 'perpanjang'; aksi(ev.submitter, function () { return API.panggil('admin.kodeUbah', d).then(function () { m.tutup(); toast('Diperpanjang.', 'sukses'); return muat(); }); }); };
     };
@@ -104,6 +137,42 @@ var Adm = {
   },
   log: function (el) { API.panggil('admin.log').then(function (r) { el.innerHTML = tabel(['Waktu', 'Email', 'Aksi', 'Objek', 'Hasil'], r.map(function (x) { return '<tr><td>' + waktu(x.waktu) + '</td><td>' + esc(x.email) + '</td><td>' + esc(x.aksi) + '</td><td>' + esc(x.objek) + '</td><td>' + esc(x.hasil) + '</td></tr>'; }).join('')); }).catch(gagal); }
 };
+function kirimKodeFonnte(id, muat) {
+  return API.panggil('admin.kodeFonnte', { id: id }).then(function () {
+    toast('Pesan diterima Fonnte untuk dikirim lewat WhatsApp.', 'sukses');
+    return muat();
+  }, function (e) {
+    if (e.code !== 'FONNTE_GAGAL') throw e;
+    var m = modal('<h2>Pengiriman WhatsApp Belum Berhasil</h2><p>' + esc(e.message) + '</p>' +
+      '<div class="baris kanan"><button class="tombol" data-tutup>Tutup</button><button class="tombol utama" id="kd-pakai-email">Pakai Email</button></div>');
+    $('#kd-pakai-email', m.el).onclick = function () { return aksi(this, function () { return bukaEmailKode(id, muat, m.tutup); }); };
+    return muat();
+  });
+}
+function bukaEmailKode(id, muat, sebelumBuka) {
+  var d = { id: id };
+  return API.panggil('admin.kodePesan', d).then(function (r) {
+    if (sebelumBuka) sebelumBuka();
+    kirimKodePermintaan(d, r, muat);
+  });
+}
+function kirimKodePermintaan(d, r, muat) {
+  var emailTerkirim = false;
+  var m = modal('<h2>Kirim Kode via Email</h2><p>Penerima: <strong>' + esc(r.kontak) + '</strong></p>' +
+    '<p>Kode dikirim dari Gmail Admin. Status diperbarui setelah Gmail menerima pengiriman.</p>' +
+    '<div class="baris kanan"><button class="tombol" data-tutup>Tutup</button><button class="tombol utama" id="kd-konfirmasi">Kirim via Gmail</button></div>');
+  var konfirmasi = $('#kd-konfirmasi', m.el);
+  konfirmasi.onclick = function () {
+    return aksi(konfirmasi, function () {
+      var kirim = emailTerkirim ? Promise.resolve() : Gmail.token().then(function (token) {
+        return Gmail.kirim(token, r.kontak, 'Kode akses ' + CONFIG.NAMA, r.pesan);
+      }).then(function () { emailTerkirim = true; konfirmasi.textContent = 'Catat Status Terkirim'; });
+      return kirim.then(function () { return API.panggil('admin.kodeKonfirmasi', d); }).then(function () {
+        m.tutup(); toast('Pengiriman tercatat.', 'sukses'); return muat();
+      });
+    });
+  };
+}
 /* Kode hanya tampil sekali di layar ini */
 function hasilKode(k, muat) {
   var terkirim = false;

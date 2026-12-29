@@ -158,7 +158,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;accen
 .rencana ul{padding-left:18px}
 .kirim-bawah{position:sticky;bottom:var(--nav-hp);z-index:3;background:var(--surface);border:1px solid var(--garis);border-radius:var(--radius-kartu);padding:10px;box-shadow:0 -3px 18px rgba(20,49,92,.08)}
 .kirim-bawah form{display:flex;gap:8px;align-items:flex-end}
-.kirim-bawah textarea{min-height:48px;max-height:128px;resize:none}
+.kirim-bawah textarea{line-height:1.5;min-height:calc(4.5em + 20px);max-height:calc(12em + 20px);resize:vertical;overflow-y:auto}
 .chip{border:1px solid var(--garis);background:var(--surface);border-radius:999px;padding:6px 12px;cursor:pointer;font:500 12px inherit;font-family:inherit;color:var(--primary)}
 .progres{display:flex;gap:14px;align-items:center}
 .batang{height:6px;background:var(--garis);border-radius:9px;flex:1;overflow:hidden;min-width:80px}
@@ -280,6 +280,7 @@ html[data-tema="gelap"] .ais-btn.bahaya,html[data-tema="senja"] .ais-btn.bahaya{
  .aksi-dokumen .ik{display:block}.aksi-dokumen span{display:none}.aksi-dokumen .tombol{width:44px;min-height:44px;padding:0}
  .daftar-bagian{display:flex;overflow-x:auto;gap:4px}.daftar-bagian button{white-space:nowrap;width:auto}
  .rencana dl{grid-template-columns:1fr}.gelembung{max-width:96%}
+ .kirim-bawah textarea{max-height:calc(7.5em + 20px);resize:none}
  .tombol.mini,.daftar-bagian button,.tab a,.tab button,.alat button,.chip{min-height:44px}
  .alat button{width:44px}
  input,select,textarea{font-size:16px}

@@ -197,9 +197,23 @@ H.asisten = { sesi: null, render: function (el) {
     '<div class="baris kanan"><button class="tombol utama" type="submit">Siapkan di Kolom Chat</button></div></form></section>' +
     '<div class="baris"><span class="redup kecil">Contoh instruksi:</span>' +
     CONTOH.map(function (c, i) { return '<button class="chip" data-c="' + i + '">' + c[0] + '</button>'; }).join('') + '<button class="chip" data-baru>+ Percakapan baru</button></div><div id="pesan" style="display:flex;flex-direction:column;gap:12px"></div></div>' +
-    '<div class="kirim-bawah"><form id="f-chat"><textarea id="teks" aria-label="Instruksi untuk Asisten RPP" placeholder="Tulis instruksi: mapel, kelas, materi, JP, kondisi kelas…" maxlength="12000"></textarea><button class="tombol utama">Kirim</button></form></div>';
+    '<div class="kirim-bawah"><form id="f-chat"><textarea id="teks" rows="3" aria-label="Instruksi untuk Asisten RPP" placeholder="Tulis instruksi: mapel, kelas, materi, JP, kondisi kelas…" maxlength="12000"></textarea><button class="tombol utama">Kirim</button></form></div>';
   var pesan = [], self = this, revisi = null, menunggu = true;
   var panelTerpandu = $('#panel-asisten-terpandu', el), tombolTerpandu = $('#b-asisten-terpandu', el), kolomChat = $('#teks', el);
+  var tinggiOtomatis = '', tinggiManual = 0;
+  function ukurChat(reset) {
+    var tinggi = kolomChat.style.height, posisi = kolomChat.scrollTop;
+    if (reset) tinggiManual = 0;
+    else if (tinggi && tinggi !== tinggiOtomatis) tinggiManual = parseFloat(tinggi) || 0;
+    kolomChat.style.overflowY = 'hidden';
+    kolomChat.style.height = '0px';
+    var batas = kolomChat.offsetHeight - kolomChat.clientHeight;
+    tinggiOtomatis = Math.max(kolomChat.scrollHeight + batas, tinggiManual) + 'px';
+    kolomChat.style.height = tinggiOtomatis;
+    kolomChat.style.overflowY = '';
+    kolomChat.scrollTop = reset ? 0 : posisi;
+  }
+  kolomChat.oninput = function () { ukurChat(false); };
   function bukaTerpandu(buka) {
     panelTerpandu.hidden = !buka;
     tombolTerpandu.setAttribute('aria-expanded', String(buka));
@@ -217,6 +231,7 @@ H.asisten = { sesi: null, render: function (el) {
     var ganti = function () {
       if (!el.isConnected || kolomChat.value !== isiAwal) return;
       kolomChat.value = teks;
+      ukurChat(false);
       bukaTerpandu(false);
       kolomChat.focus();
       toast('Instruksi siap. Periksa atau ubah dulu sebelum menekan Kirim.');
@@ -249,20 +264,20 @@ H.asisten = { sesi: null, render: function (el) {
   function kirimInstruksi(tombol, teks, dariRevisi) {
     if (!teks || menunggu) return;
     menunggu = true;
+    var drafDikirim = kolomChat.value;
     return aksi(tombol, function () {
-      if (!dariRevisi) kolomChat.value = '';
       pesan.push({ pengirim: 'guru', pesan: teks }, { pengirim: 'asisten', pesan: dariRevisi ? 'Sedang memperbarui rencana…' : 'Sedang membaca instruksi Anda…' });
       gambar();
       return API.panggil('agen.kirim', { sesi: self.sesi, pesan: teks }).then(function (h) {
         if (!el.isConnected) return;
         self.sesi = h.sesi; pesan = h.pesan; S.jatah = h.jatah; revisi = null; menunggu = false;
+        if (!dariRevisi && kolomChat.value === drafDikirim) { kolomChat.value = ''; ukurChat(true); }
         gambar();
         var judul = $$('#pesan .rencana h3', el).pop();
         if (dariRevisi && pesan.length && pesan[pesan.length - 1].rencana && judul) judul.focus();
         else window.scrollTo(0, document.body.scrollHeight);
       }, function (er) {
         pesan.splice(-2); menunggu = false;
-        if (!dariRevisi && !kolomChat.value) kolomChat.value = teks;
         if (el.isConnected) { gambar(); if (dariRevisi) $('#revisi-jp', el).focus(); }
         throw er;
       });
@@ -277,7 +292,7 @@ H.asisten = { sesi: null, render: function (el) {
   });
   el.onclick = function (e) {
     var c = e.target.closest('[data-c]'), a = e.target.closest('[data-a]');
-    if (c) { $('#teks', el).value = CONTOH[c.dataset.c][1]; $('#teks', el).focus(); }
+    if (c) { kolomChat.value = CONTOH[c.dataset.c][1]; ukurChat(false); kolomChat.focus(); }
     if (menunggu) return;
     if (e.target.closest('[data-baru]')) { self.sesi = 'baru'; pesan = []; revisi = null; gambar(); }
     if (a && a.dataset.a === 'ubah') { revisi = { jp: '', prasarana: '' }; gambar(); $('#revisi-jp', el).focus(); }

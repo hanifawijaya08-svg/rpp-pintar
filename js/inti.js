@@ -73,7 +73,10 @@ var API = {
     return API.mentah(aksi, data).then(function (r) {
       if (r.success) return r.data;
       if (r.code === 'SESI' || r.code === 'NONAKTIF') { App.keluar(r.message); }
-      else if (r.code === 'KODE') { if (S.me) S.me.aktif = false; App.layarKode(); }
+      else if (r.code === 'KODE' && S.me && S.me.aktif) {
+        S.me = r.me && r.me.id === S.me.id ? r.me : Object.assign({}, S.me, { aktif: false });
+        S.dok = null; App.simpanBoot(); App.layarKode(r.permintaanKode);
+      }
       throw { message: r.message, code: r.code };
     });
   }
@@ -113,7 +116,7 @@ var App = {
       jedaUkuranGoogle = setTimeout(App.ukuranTombolGoogle, 120);
     });
     var lama = null; try { lama = JSON.parse(sessionStorage.getItem('rpp_boot')); } catch (e) { }
-    if (API.token && lama && lama.me && lama.me.aktif) {   // muat ulang tanpa menunggu server
+    if (API.token && lama && lama.me && lama.me.aktif && (!lama.me.ujiCobaBerakhir || Date.parse(lama.me.ujiCobaBerakhir) > Date.now())) {   // muat ulang tanpa menunggu server
       App.terapkan(lama);
       API.panggil('auth.boot').then(App.terapkanDiam).catch(function (e) { toast(e.message, 'error'); });
       return;
@@ -135,8 +138,9 @@ var App = {
   terapkanDiam: function (b) {
     var beda = JSON.stringify([b.me, b.dokumen]) !== JSON.stringify([S.me, S.dok]);
     S.me = b.me; S.jatah = b.jatah; S.dok = b.dokumen; App.simpanBoot();
+    if (!b.me.aktif) return App.layarKode(b.permintaanKode);
+    App.tampilPitaUji();
     if (beda && /^#\/(beranda)?$/.test(location.hash || '#/')) App.rute();
-    if (!b.me.aktif) App.layarKode(b.permintaanKode);
   },
   terapkan: function (b) {
     S.me = b.me; S.jatah = b.jatah; S.dok = b.dokumen; App.simpanBoot();
@@ -162,7 +166,7 @@ var App = {
       '<p>Mulai dari template atau ceritakan kebutuhan kelas Anda ke Asisten RPP. RPP Pintar membantu menyiapkan draf yang bisa Anda sunting sebelum digunakan.</p>' +
       '<ul class="manfaat-masuk"><li>' + ik('kotak') + ' Pilih template sesuai kurikulum.</li><li>' + ik('chat') + ' Susun draf dari instruksi Anda.</li><li>' + ik('dok') + ' Tinjau, simpan, dan unduh dokumen.</li></ul>' +
       '</section><section class="panel-masuk" aria-labelledby="judul-panel-masuk">' +
-      '<div class="baris antara"><span class="badge biru">AKUN GURU &amp; ADMIN</span>' + App.pilihanTampilan() + '</div><h2 id="judul-panel-masuk">Masuk ke RPP Pintar</h2><p class="redup">Gunakan akun Google. Jika diminta, aktifkan akun dengan kode dari Admin.</p>' +
+      '<div class="baris antara"><span class="badge biru">AKUN GURU &amp; ADMIN</span>' + App.pilihanTampilan() + '</div><h2 id="judul-panel-masuk">Masuk ke RPP Pintar</h2><p class="redup" id="info-akses-masuk">Gunakan akun Google. Jika diminta, aktifkan akun dengan kode dari Admin.</p>' +
       '<div id="tombol-google"><span class="redup kecil">Menyiapkan tombol Google…</span></div>' +
       '<div class="opsi-masuk"><button class="tombol" id="btn-demo" type="button">Coba Demo</button><button class="tombol" id="btn-panduan" type="button">' + ik('panduan') + ' Panduan Masuk</button></div>' +
       '<details class="privasi-masuk"><summary>Bagaimana data saya digunakan?</summary><p>Nama, email Gmail, dan profil mengajar dipakai untuk menyusun dokumen. Isi dokumen tersimpan di Google Sheets milik pengelola, dan bagian yang disusun AI dikirim ke penyedia AI. Jangan masukkan data pribadi siswa. Kotak masuk email Anda tidak dibaca.</p></details>' +
@@ -170,7 +174,11 @@ var App = {
     $('#btn-demo').onclick = App.mulaiDemo;
     $('#btn-panduan').onclick = H.panduan.bukaMasuk;
     App.siapkanLatarMasuk();
-    API.panggil('publik.info').then(function (i) { App.clientId = i.clientId; App.tombolGoogle(); })
+    API.panggil('publik.info').then(function (i) {
+      var teks = $('#info-akses-masuk');
+      if (teks && i.ujiCobaHari) teks.textContent = 'Guru baru dapat mencoba gratis ' + i.ujiCobaHari + ' hari. Masuk dengan akun Google, tanpa kode akses.';
+      App.clientId = i.clientId; App.tombolGoogle();
+    })
       .catch(function (e) { var t = $('#tombol-google'); if (t) t.innerHTML = '<span class="kotak bahaya kecil">' + esc(e.message) + '</span>'; });
   },
   siapkanLatarMasuk: function () {
@@ -253,7 +261,7 @@ var App = {
   gambarStatusKode: function (permintaan) {
     var pesan = {
       menunggu: ['Menunggu Admin', 'Permintaan sudah tercatat. Anda tidak perlu mengajukan lagi.'],
-      siap: ['Kode Disiapkan', 'Admin sudah membuat kode. Tunggu pesan WhatsApp atau email, lalu masukkan kodenya di atas.'],
+      siap: ['Kode Disiapkan', 'Admin sudah membuat kode. Tunggu pesan WhatsApp atau email, lalu masukkan kode di kolom aktivasi.'],
       whatsapp: ['Cek WhatsApp', 'Fonnte menerima pengiriman kode. Cek WhatsApp pada nomor yang Anda daftarkan.'],
       email: ['Cek Email', 'Kode sudah dikirim ke email Google Anda. Jika belum terlihat, periksa folder Spam.'],
       wa_belum_berhasil: ['Pengiriman WhatsApp Belum Berhasil', 'Admin dapat mengirim kode lewat email. Tidak perlu mengajukan ulang.'],
@@ -265,17 +273,23 @@ var App = {
     $('#btn-minta-kode').hidden = !!info && status !== 'dibatalkan';
   },
   layarKode: function (permintaan) {
+    if (H.editor.keluar) H.editor.keluar();
     $('#chat-admin-melayang').hidden = true;
     $('#modal-akar').innerHTML = '';
-    var habis = S.me && S.me.berakhir;
-    $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTampilan() + '</div><h2>Masukkan Kode Akses</h2><p class="redup">' + esc(S.me.email) + '</p>' +
-      '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? 'Masa akses berakhir ' + tgl(S.me.berakhir) + '. Dokumen Anda tetap tersimpan.' : 'Masukkan kode yang diberikan Admin untuk mengaktifkan akun Anda.') + '</div>' +
-      '<form id="f-kode"><input name="kode" aria-label="Kode akses" placeholder="Tempel kode dari Admin" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol utama lebar">Aktifkan</button></form>' +
-      '<button class="tombol lebar" id="btn-minta-kode">Minta Kode Akses</button><div class="kecil" id="status-minta-kode" role="status"></div>' +
+    var habis = S.me.berakhir || S.me.ujiCobaBerakhir, ujiHabis = !S.me.berakhir && !!S.me.ujiCobaBerakhir;
+    $('#app').innerHTML = '<div class="tengah"><div class="kartu kartu-masuk"><div class="baris kanan">' + App.pilihanTampilan() + '</div><h2>' + (ujiHabis ? 'Uji Coba Berakhir' : 'Masukkan Kode Akses') + '</h2><p class="redup">' + esc(S.me.email) + '</p>' +
+      '<div class="kotak ' + (habis ? 'awas' : '') + '">' + (habis ? (ujiHabis ? 'Uji coba gratis berakhir ' : 'Masa akses berakhir ') + tgl(habis) + '. Dokumen yang sudah disimpan tetap ada. Minta kode akses untuk melanjutkan.' : 'Masukkan kode yang diberikan Admin untuk mengaktifkan akun Anda.') + '</div>' +
+      '<button class="tombol utama lebar" id="btn-minta-kode">Minta Kode Akses</button><div class="kecil" id="status-minta-kode" role="status"></div>' +
+      '<form id="f-kode"><input name="kode" aria-label="Kode akses" placeholder="Tempel kode dari Admin" autocomplete="off" required style="text-align:center;text-transform:uppercase"><button class="tombol lebar">Aktifkan</button></form>' +
       '<button class="tombol lebar" id="btn-status-kode">Segarkan Status</button>' +
+      '<button class="tombol lebar" id="btn-kritik-kode" type="button">' + ik('saran') + ' Kritik &amp; Saran</button>' +
       '<button class="tombol lebar" id="btn-panduan">' + ik('panduan') + ' Panduan Masuk</button><button class="tombol lebar" id="btn-keluar">Keluar</button></div></div>';
     $('#btn-keluar').onclick = function () { App.keluar(); };
     $('#btn-minta-kode').onclick = App.mintaKode;
+    $('#btn-kritik-kode').onclick = function () {
+      var dialog = modal('<section></section><div class="baris kanan"><button class="tombol" type="button" data-tutup>Tutup</button></div>');
+      H.kritik.render(dialog.el.firstElementChild, 'Lainnya');
+    };
     var segarkan = $('#btn-status-kode');
     segarkan.onclick = function () {
       var tombolMinta = $('#btn-minta-kode');
@@ -302,6 +316,24 @@ var App = {
     if (!Demo && S.me.peran === 'Admin') m.push(['admin', 'Admin', 'perisai']);
     return m;
   },
+  tampilPitaUji: function () {
+    var pita = $('#pita-uji-coba');
+    if (!pita) return;
+    var sisa = S.me.ujiCobaSisaHari;
+    pita.hidden = Demo || !sisa;
+    pita.classList.toggle('uji-coba-mendesak', sisa > 0 && sisa <= 3);
+    pita.innerHTML = pita.hidden ? '' : '<span><strong>Uji coba gratis: ' + esc(sisa) + ' hari lagi.</strong> Akses hingga ' + tgl(S.me.ujiCobaBerakhir) + '.' +
+      (sisa <= 3 ? ' Setelah uji coba berakhir, minta kode dari Admin untuk melanjutkan.' : '') + '</span>';
+  },
+  ajakMasukan: function () {
+    var pita = $('#pita-masukan');
+    if (!pita || Demo || !S.me.aktif || S.me.peran !== 'Guru' || !S.me.ujiCobaSisaHari) return;
+    var kunci = 'rpp_ajak_masukan_' + S.me.id;
+    if (App._ajakan === kunci) return;
+    try { if (localStorage.getItem(kunci)) return; localStorage.setItem(kunci, '1'); } catch (e) { }
+    App._ajakan = kunci;
+    pita.hidden = false;
+  },
   kerangka: function () {
     $('#chat-admin-melayang').hidden = Demo;
     var menu = App.menu(), buat = ['buat', 'Buat RPP Baru', 'tambah'];
@@ -315,7 +347,10 @@ var App = {
       '<header class="atas"><button class="tombol tombol-menu" id="btn-menu" type="button" aria-label="Buka menu" aria-controls="menu-utama" aria-expanded="false">' + ik('menu') + '</button><a class="logo-header" href="#/beranda" aria-label="Beranda"><img src="assets/logo.png" alt=""></a><a href="#/beranda" class="judul-app"><span>' + esc(CONFIG.NAMA) + '</span></a><span class="redup surel">' + esc(S.me.email) + '</span><span class="badge biru peran-app">' + esc(S.me.peran) + '</span>' +
       (Demo ? '' : '<button class="avatar" id="avatar" type="button" aria-label="Buka profil" title="Profil"></button>') + '<button class="tombol tombol-keluar" id="btn-logout" type="button" aria-label="Keluar" title="Keluar">' + ik('keluar') + '</button>' + App.pilihanTampilan() + '</header>' +
       (Demo ? '<div class="pita"><span><strong>Mode Demo</strong> · Data contoh tidak tersimpan; Kritik &amp; Saran dikirim ke Admin.</span><div class="baris"><button class="tombol mini utama" id="btn-minta">Minta Kode Akses</button><button class="tombol mini" id="btn-keluar-demo">Keluar Demo</button></div></div>' : '') +
+      '<div class="pita pita-uji-coba" id="pita-uji-coba" hidden></div><div class="pita pita-uji-coba" id="pita-masukan" hidden><span>Modul tersimpan. Bagaimana pengalaman Anda menggunakan RPP Pintar?</span><div class="baris"><a href="#/kritik" class="tombol mini" id="beri-masukan">Beri Masukan</a><button class="tombol mini" id="nanti-masukan" type="button">Nanti</button></div></div>' +
       '<main class="isi" id="isi"></main></div></div>';
+    App.tampilPitaUji();
+    $('#beri-masukan').onclick = $('#nanti-masukan').onclick = function () { $('#pita-masukan').hidden = true; };
     App.gambarAvatar();
     var kerangka = $('.kerangka-app'), tombolMenu = $('#btn-menu'), latar = $('.tutup-menu-latar');
     var aturMenu = function (buka) {

@@ -114,6 +114,8 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;accen
 .isi>.konten-muncul{animation:konten-muncul .3s ease-out both}
 @keyframes konten-muncul{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 .pita{background:var(--awas-bg);color:var(--awas);padding:8px var(--jarak-app);display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.pita-uji-coba{background:var(--biru-bg);color:var(--teks);border-bottom:1px solid var(--garis)}
+.pita-uji-coba.uji-coba-mendesak{background:var(--awas-bg);color:var(--awas)}
 .kepala-hal{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 16px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--garis);overflow-wrap:anywhere}
 .kepala-hal h1{margin-bottom:4px}
 .kepala-hal>.baris{gap:12px}

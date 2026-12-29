@@ -2,6 +2,8 @@
 
 var panduanMasuk = [
   'Klik tombol masuk dengan Google, lalu pilih akun Gmail yang Anda gunakan untuk mengajar.',
+  'Guru yang baru pertama kali masuk langsung mendapat <strong>uji coba gratis 14 hari</strong>, tanpa kode atau nomor WhatsApp. Lihat sisa waktu di bagian atas aplikasi. Saat tersisa tiga hari atau kurang, muncul pengingat.',
+  'Setelah uji coba berakhir, dokumen yang sudah disimpan tetap ada. Minta kode akses untuk melanjutkan. Anda tetap bisa membuka <strong>Kritik &amp; Saran</strong> dari layar aktivasi.',
   'Jika muncul <strong>Masukkan Kode Akses</strong> dan belum punya kode, pilih <strong>Minta Kode Akses</strong> dan isi nomor WhatsApp aktif. Admin mengirim kode lewat WhatsApp atau lewat email Google Anda jika pengiriman WhatsApp gagal. Gunakan akun Google yang sama, masukkan kode, lalu tekan <strong>Aktifkan</strong>.',
   'Sudah mengajukan kode? Lihat status permintaan di layar aktivasi atau tekan <strong>Segarkan Status</strong>. Jika masih menunggu Admin, Anda tidak perlu mengajukan ulang.',
   'Setelah akses aktif, Anda akan masuk ke <strong>Beranda</strong>. Di komputer, menu ada di sebelah kiri. Di HP, tekan tombol menu di kiri atas untuk melihat pilihan.',
@@ -35,6 +37,7 @@ H.panduan = {
       topik('Masuk dan aktifkan akses', panduanMasuk, '', true) +
       (Demo ? '<p class="kotak awas">Anda sedang dalam Mode Demo. Beberapa menu dan fitur berbagi hanya tersedia setelah masuk dengan akun aktif.</p>' : '') +
       topik('Beranda', [
+        'Jika belum punya dokumen, gunakan kartu <strong>Mulai Modul Ajar Pertama</strong>. Pilih <strong>Susun Manual</strong> untuk menulis tanpa AI atau <strong>Susun dengan AI</strong> untuk dibantu menyiapkan draf.',
         'Cari dokumen berdasarkan judul atau gunakan penyaring <strong>Jenis</strong>, <strong>Kurikulum</strong>, dan <strong>Status</strong>. Klik <strong>Buka</strong> untuk melanjutkan pekerjaan.',
         'Pilih <strong>Duplikat</strong> untuk membuat salinan tanpa mengubah dokumen asli. Gunakan <strong>Hapus</strong> hanya jika yakin; dokumen dan riwayatnya tidak dapat dipulihkan.',
         '<strong>Unduh daftar (CSV)</strong> menyimpan daftar yang sedang tampil, bukan isi dokumennya.'
@@ -85,6 +88,7 @@ H.panduan = {
       ], 'profil') : '') +
       (menu.indexOf('kritik') >= 0 ? topik('Kritik &amp; Saran', [
         'Pilih jenis masukan dan menu yang terkait. Jika ada masalah, jelaskan langkah yang Anda lakukan dan pesan yang muncul, tanpa menyertakan data rahasia.',
+        'Anda boleh menjawab salah satu pertanyaan: apa yang membantu, atau bagian mana yang masih membingungkan? Ajakan setelah menyimpan Modul Ajar boleh dilewati.',
         Demo ? 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Pesan dikirim ke Admin sebagai Pengunjung Demo; jangan cantumkan data pribadi atau rahasia. Riwayat hanya ada selama sesi ini dan balasan Admin tidak muncul di Demo.' : 'Isi penilaian jika ingin, lalu tekan <strong>Kirim</strong>. Lihat status dan balasan Admin di riwayat pada halaman yang sama.'
       ], 'kritik') : '') +
       (menu.indexOf('admin') >= 0 ? topik('Admin', [

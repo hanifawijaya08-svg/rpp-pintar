@@ -8,7 +8,11 @@ function kepala(judul, sub, kanan) { return '<div class="kepala-hal"><div><h1>' 
 
 /* ---------- Beranda ---------- */
 H.beranda = { render: function (el) {
-  el.innerHTML = kepala('Beranda', 'Kelola dokumen RPP dan Modul Ajar Anda.', '<a class="tombol utama" href="#/buat">Buat dari Formulir</a><a class="tombol" href="#/asisten">Susun dengan Asisten RPP</a>') + '<div id="lanjut-modul"></div>' +
+  el.innerHTML = kepala('Beranda', 'Kelola dokumen RPP dan Modul Ajar Anda.', '<a class="tombol utama" href="#/buat">Buat dari Formulir</a><a class="tombol" href="#/asisten">Susun dengan Asisten RPP</a>') +
+    '<section class="kartu baris antara" id="modul-pertama" aria-labelledby="judul-modul-pertama" hidden>' +
+    '<div><h2 id="judul-modul-pertama">Mulai Modul Ajar Pertama</h2><p class="redup">Tulis sendiri dari template, atau minta AI menyiapkan draf untuk Anda tinjau.</p></div>' +
+    '<div class="baris"><a class="tombol utama" href="#/buat/manual">Susun Manual</a><a class="tombol" href="#/buat/ai">Susun dengan AI</a></div></section>' +
+    '<div id="lanjut-modul"></div>' +
     '<div class="kartu"><div class="saring"><div><label>Pencarian</label><input id="cari" placeholder="Cari judul dokumen…"></div><div><label>Jenis</label><select id="f-jenis"><option value="">Semua Jenis</option>' + opsi(['Modul Ajar', 'RPP', 'RPP 1 Lembar', 'Artikel SINTA']) +
     '</select></div><div><label>Kurikulum</label><select id="f-kur"><option value="">Semua Kurikulum</option>' + opsi(['Kurikulum Merdeka', 'K13', 'Kurikulum Sekolah', 'APA 7']) + '</select></div><div><label>Status</label><select id="f-status"><option value="">Semua Status</option>' + opsi(['Draf', 'Selesai']) + '</select></div></div></div>' +
     '<div id="daftar"><p class="redup">Memuat…</p></div><div class="baris kanan"><button class="tombol mini" id="b-csv">Unduh daftar (CSV)</button></div>';
@@ -18,13 +22,15 @@ H.beranda = { render: function (el) {
   };
   var gambar = function () {
     if (!$('#daftar', el) || !S.dok) return;
+    var mulaiModul = !Demo && S.me.peran === 'Guru' && S.dok.length === 0;
+    $('#modul-pertama', el).hidden = !mulaiModul;
     var terakhir = ModulManual.baca(), draf = S.dok.find(function (d) { return d.id === terakhir.id && d.jenis === 'Modul Ajar' && d.status === 'Draf'; });
     $('#lanjut-modul', el).innerHTML = draf ? '<div class="kartu baris antara"><div><strong>Lanjutkan draf terakhir</strong><div class="redup">' + esc(draf.judul) + '</div></div><a class="tombol aksen" href="#/editor/' + esc(draf.id) + '">Lanjutkan dari bagian terakhir</a></div>' : '';
     var r = saring();
     $('#daftar', el).innerHTML = r.length ? '<div class="bungkus-tabel"><table class="tabel kartu-hp"><thead><tr><th>Judul</th><th>Jenis</th><th>Kurikulum</th><th>Status</th><th>Diubah</th><th>Aksi</th></tr></thead><tbody>' +
       r.map(function (d) { return '<tr data-id="' + esc(d.id) + '"><td><strong>' + esc(d.judul) + '</strong></td><td data-label="Jenis">' + esc(d.jenis) + '</td><td data-label="Kurikulum"><span class="badge">' + esc(d.kurikulum) + '</span></td><td data-label="Status"><span class="badge ' + (STATUS_BADGE[d.status] || '') + '">' + esc(d.status) + '</span></td><td data-label="Diubah">' + tgl(d.diubah) +
         '</td><td data-label="Aksi"><div class="baris aksi-dokumen"><a class="tombol mini aksen" href="#/editor/' + esc(d.id) + '" aria-label="Buka dokumen" title="Buka dokumen">' + ik('buka') + '<span>Buka</span></a><button class="tombol mini" data-a="dup" aria-label="Duplikat dokumen" title="Duplikat dokumen">' + ik('salin') + '<span>Duplikat</span></button><button class="tombol mini bahaya" data-a="hapus" aria-label="Hapus dokumen" title="Hapus dokumen">' + ik('hapus') + '<span>Hapus</span></button></div></td></tr>'; }).join('') + '</tbody></table></div>'
-      : '<div class="kosong">' + (S.dok.length ? 'Tidak ada dokumen yang cocok.' : 'Belum ada dokumen. Mulai dengan Asisten RPP atau Buat dari Formulir.') + '</div>';
+      : '<div class="kosong">' + (S.dok.length ? 'Tidak ada dokumen yang cocok.' : mulaiModul ? 'Dokumen yang Anda buat akan muncul di sini.' : 'Belum ada dokumen. Mulai dengan Asisten RPP atau Buat dari Formulir.') + '</div>';
   };
   $$('.saring input,.saring select', el).forEach(function (x) { x.oninput = gambar; });
   $('#daftar', el).onclick = function (e) {
@@ -58,7 +64,7 @@ function susunDraf(mulai, wadah) {
 }
 
 /* ---------- Buat dari formulir ---------- */
-H.buat = { render: function (el) {
+H.buat = { render: function (el, caraAwal) {
   el.innerHTML = kepala('Buat Dokumen', 'Pilih cara menyusun sebelum mengisi data dokumen.') +
     '<section class="kartu" aria-labelledby="judul-cara-susun"><h2 id="judul-cara-susun">1. Pilih cara menyusun</h2><div class="grid2 cara-susun">' +
     '<button type="button" class="pilihan-susun" data-cara-susun="manual" aria-pressed="false" aria-controls="data-dokumen"><strong>Susun Manual</strong><span>Mulai dari template kosong dan tulis sendiri tanpa AI.</span></button>' +
@@ -82,6 +88,8 @@ H.buat = { render: function (el) {
       $('#judul-data-dokumen', el).focus();
     };
   });
+  var pintasan = pilihan.find(function (tombol) { return tombol.dataset.caraSusun === caraAwal; });
+  if (pintasan) pintasan.onclick();
   muatTpl().then(function (tpl) {
     if (!el.isConnected) return;
     var me = S.me;
@@ -470,6 +478,7 @@ H.editor = { keluar: null, render: function (el, id) {
       dok.diubah = r.diubah || new Date().toISOString(); dok.periksa = r.periksa; S.dok = null;
       simpanCadangan(false); antre = null; gagalSimpan = false;
       if (el.isConnected) { if (tab !== 'asisten') panel(); aturPratinjau(); }
+      if (el.isConnected && dok.jenis === 'Modul Ajar') App.ajakMasukan();
       if (adaPerubahan()) return simpan();
       tampilStatusSimpan();
     }, function (e) {
@@ -881,10 +890,11 @@ H.profil = { render: function (el) {
 function daftarKritik(r) {
   return r.length ? r.map(function (x) { return '<div class="kartu"><div class="baris"><span class="badge biru">' + esc(x.jenis) + '</span><span class="badge ' + (x.status === 'Selesai' ? 'sukses' : x.status === 'Baru' ? '' : 'awas') + '">' + esc(x.status) + '</span><span class="kecil redup">' + esc(x.menu) + ' · ' + waktu(x.dibuat) + (x.nilai ? ' · nilai ' + esc(x.nilai) + '/5' : '') + '</span></div><p style="white-space:pre-wrap;margin-top:8px">' + esc(x.pesan) + '</p>' + (x.balasan ? '<div class="kotak" style="margin-top:8px"><strong>Balasan Admin:</strong> ' + esc(x.balasan) + '</div>' : '') + '</div>'; }).join('') : '<div class="kosong">Belum ada kiriman.</div>';
 }
-H.kritik = { render: function (el) {
+H.kritik = { render: function (el, menuAwal) {
   el.innerHTML = kepala('Kritik &amp; Saran', 'Bantu pengembangan aplikasi selanjutnya.') + (Demo ? '<div class="kotak awas">Masukan ini benar-benar dikirim ke Admin sebagai Pengunjung Demo. Jangan sertakan data pribadi atau rahasia. Riwayat di layar hanya tersedia selama sesi Demo dan balasan Admin tidak ditampilkan di sini.</div>' : '') + '<div class="kartu"><form id="f-k"><div class="grid2"><div class="medan"><label>Jenis</label><select name="jenis">' + opsi(['Saran fitur', 'Kritik', 'Laporan masalah']) + '</select></div><div class="medan"><label>Menu terkait</label><select name="menu">' + opsi(App.menu().map(function (m) { return m[1]; }).concat(['Lainnya'])) + '</select></div></div>' +
-    '<div class="medan"><label>Pesan</label><textarea name="pesan" maxlength="2000" required></textarea></div><div class="medan"><label>Penilaian (opsional)</label><select name="nilai"><option value=""></option>' + opsi(['1', '2', '3', '4', '5']) + '</select></div><div class="baris kanan"><button class="tombol utama">Kirim</button></div></form></div><div id="riwayat"><p class="redup">Memuat…</p></div>';
-  var g = function (r) { $('#riwayat', el).innerHTML = daftarKritik(r); };
+    '<div class="medan"><label for="pesan-kritik">Pesan</label><small id="petunjuk-kritik">Apa yang membantu? Bagian mana yang masih membingungkan? Anda boleh menjawab salah satunya. Jangan sertakan data pribadi siswa atau kunci API.</small><textarea id="pesan-kritik" name="pesan" aria-describedby="petunjuk-kritik" maxlength="2000" required></textarea></div><div class="medan"><label>Penilaian (opsional)</label><select name="nilai"><option value=""></option>' + opsi(['1', '2', '3', '4', '5']) + '</select></div><div class="baris kanan"><button class="tombol utama">Kirim</button></div></form></div><div id="riwayat"><p class="redup">Memuat…</p></div>';
+  if (menuAwal === 'Lainnya') $('[name="menu"]', el).value = menuAwal;
+  var g = function (r) { if (el.isConnected) $('#riwayat', el).innerHTML = daftarKritik(r); };
   API.panggil('kritik.saya').then(g).catch(function (e) { toast(e.message, 'error'); });
   $('#f-k', el).onsubmit = function (e) { e.preventDefault(); var f = e.target, d = Object.fromEntries(new FormData(f)), catatDemo = Demo ? DEMO.pencatatKritik() : null; aksi(e.submitter, function () { return API.panggil(catatDemo ? 'publik.kritikDemo' : 'kritik.kirim', d).then(function (r) { var riwayat = catatDemo ? catatDemo(d) : r; f.reset(); if (el.isConnected) g(riwayat); toast('Terima kasih, masukan terkirim ke Admin.', 'sukses'); }); }); };
 } };

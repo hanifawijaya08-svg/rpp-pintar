@@ -52,7 +52,8 @@ var Adm = {
     var muat = function () {
       return API.panggil('admin.pengguna').then(function (r) {
         el.innerHTML = tabel(['Nama', 'Email', 'Peran', 'Status', 'Akses s.d.', 'Dokumen', 'AI hari ini', 'Aksi'], r.map(function (u) {
-          return '<tr><td><button class="tombol mini" data-foto="' + (u.adaFoto ? esc(u.id) : '') + '">' + esc(inisial(u.nama)) + '</button> ' + esc(u.nama) + '</td><td>' + esc(u.email) + '</td><td><span class="badge ' + (u.peran === 'Admin' ? 'biru' : '') + '">' + esc(u.peran) + '</span></td><td><span class="badge ' + (u.status === 'Aktif' ? 'sukses' : 'bahaya') + '">' + esc(u.status) + '</span></td><td>' + (u.peran === 'Admin' ? 'Selalu' : tgl(u.berakhir)) + '</td><td>' + u.dokumen + '</td><td>' + u.aiHariIni + '</td><td><div class="baris">' +
+          var masa = u.peran === 'Admin' ? 'Selalu' : u.ujiCobaBerakhir && !u.berakhir ? 'Uji coba: ' + tgl(u.ujiCobaBerakhir) : tgl(u.berakhir);
+          return '<tr><td><button class="tombol mini" data-foto="' + (u.adaFoto ? esc(u.id) : '') + '">' + esc(inisial(u.nama)) + '</button> ' + esc(u.nama) + '</td><td>' + esc(u.email) + '</td><td><span class="badge ' + (u.peran === 'Admin' ? 'biru' : '') + '">' + esc(u.peran) + '</span></td><td><span class="badge ' + (u.status === 'Aktif' ? 'sukses' : 'bahaya') + '">' + esc(u.status) + '</span></td><td>' + masa + '</td><td>' + u.dokumen + '</td><td>' + u.aiHariIni + '</td><td><div class="baris">' +
             (u.id === S.me.id ? '' : '<button class="tombol mini" data-id="' + esc(u.id) + '" data-status="' + (u.status === 'Aktif' ? 'Nonaktif' : 'Aktif') + '">' + (u.status === 'Aktif' ? 'Nonaktifkan' : 'Aktifkan') + '</button><button class="tombol mini" data-id="' + esc(u.id) + '" data-peran="' + (u.peran === 'Admin' ? 'Guru' : 'Admin') + '">Jadikan ' + (u.peran === 'Admin' ? 'Guru' : 'Admin') + '</button>') + '</div></td></tr>';
         }).join(''));
       });

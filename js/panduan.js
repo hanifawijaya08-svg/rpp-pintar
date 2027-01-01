@@ -51,6 +51,7 @@ H.panduan = {
       topik('Asisten RPP', [
         'Pilih <strong>Mulai Terpandu</strong>. Contoh: Kurikulum Merdeka, Matematika kelas 4 SD, Pecahan Senilai, 2 JP. Isi kondisi kelas serta alat dan media bila perlu, tanpa data pribadi siswa.',
         'Pilih <strong>Siapkan di Kolom Chat</strong>. Baca dan koreksi teksnya, lalu tekan <strong>Kirim</strong> untuk meminta rencana. Jika sudah punya instruksi, pilih <strong>Tulis Sendiri</strong>.',
+        'Jika informasi penting belum lengkap, jawab pertanyaan singkat dari asisten. Jika rencana sudah bisa disusun, periksa asumsi dan <strong>Usulan tujuan pembelajaran</strong> bila ada. Usulan itu bukan capaian resmi dan bisa Anda koreksi lewat chat.',
         'Baca <strong>Ringkasan Rencana</strong>. Bila perlu, klik <strong>Ubah Rencana</strong> dan isi hanya yang ingin diubah. Contoh: isi <strong>Waktu baru (JP)</strong> dengan 3 untuk mengubah 2 JP menjadi 3 JP. Klik <strong>Perbarui Rencana</strong>.',
         'Periksa ringkasan hasil revisi. Draf baru dibuat setelah Anda menekan <strong>Setuju, Susun Draf</strong>. Tinjau draf di Editor. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
       ], 'asisten') +

@@ -142,7 +142,9 @@ var CONTOH = [
   ['Audit RPP', 'Tolong audit RPP berikut, cek keselarasan tujuan, kegiatan, dan asesmen:\n\n(tempel RPP di sini)']
 ];
 function kartuRencana(r, tombol, dokId, perubahan, revisi) {
-  var b = [['Format', r.format], ['Kurikulum', r.kurikulum], ['Template', r.templateNama], ['JP dan total menit', r.data.jp + ' JP (' + r.total + ' menit)'],
+  var b = [['Mata pelajaran', r.data.mapel], ['Kelas / Jenjang', [r.data.kelas, r.data.jenjang].filter(Boolean).join(' / ') || 'Belum disebut'], ['Materi pokok', r.data.materi],
+    [r.data.tujuan ? 'Tujuan pembelajaran' : 'Usulan tujuan pembelajaran', r.data.tujuan || r.tujuanUsulan || 'Belum ada'],
+    ['Format', r.format], ['Kurikulum', r.kurikulum], ['Template', r.templateNama], ['JP dan total menit', r.data.jp + ' JP (' + r.total + ' menit)'],
     ['Pendahuluan / Inti / Penutup', r.menit.pendahuluan + ' / ' + r.menit.inti + ' / ' + r.menit.penutup + ' menit'], ['Kondisi kelas', r.data.kondisi || 'Belum disebut'], ['Alat & Media', r.data.prasarana || 'Belum disebut'],
     ['Asumsi', r.asumsi.join(' ') || '-'], ['Isian yang belum ada', r.isian.join(', ') || '-']];
   return '<div class="rencana"><h3 tabindex="-1">Ringkasan Rencana</h3>' + (perubahan ? '<p class="kotak" role="status">' + esc(perubahan) + '</p>' : '') + '<dl>' + b.map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>' +

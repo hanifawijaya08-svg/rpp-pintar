@@ -187,13 +187,16 @@ function teksAsistenTerpandu(data) {
   if (prasarana) baris.push('Alat dan prasarana: ' + prasarana);
   return baris.join('\n');
 }
-H.asisten = { sesi: null, render: function (el) {
+H.asisten = { sesi: null, render: function (el, halaman) {
+  var petaCpTersedia = !Demo || DEMO.imporLokal();
+  if (halaman === 'cp' && petaCpTersedia) return PetaCp.render(el);
   el.classList.add('layar-asisten');
   var profil = S.me || {};
   el.innerHTML = '<div class="obrolan"><div class="baris antara"><h1>Asisten RPP</h1><span class="badge biru" id="sisa"></span></div>' +
     '<div class="kartu"><h2>Bagaimana Anda ingin memulai?</h2><p class="redup">Gunakan formulir singkat atau langsung tulis instruksi Anda.</p><div class="baris">' +
     '<button class="tombol utama" type="button" id="b-asisten-terpandu" aria-expanded="false" aria-controls="panel-asisten-terpandu">Mulai Terpandu</button>' +
-    '<button class="tombol" type="button" id="b-asisten-tulis">Tulis Sendiri</button></div></div>' +
+    '<button class="tombol" type="button" id="b-asisten-tulis">Tulis Sendiri</button>' +
+    (petaCpTersedia ? '<a class="tombol" href="#/asisten/cp">Mulai dari CP</a>' : '') + '</div></div>' +
     '<section class="kartu" id="panel-asisten-terpandu" aria-labelledby="judul-asisten-terpandu" hidden><h2 id="judul-asisten-terpandu">Siapkan Instruksi</h2>' +
     '<p class="redup">Isi data berikut. Instruksi bisa dikoreksi dan baru dikirim ke AI saat Anda menekan <strong>Kirim</strong> di kolom chat.</p>' +
     '<form id="f-asisten-terpandu"><div class="grid2"><div class="medan"><label for="terpandu-kurikulum">Kurikulum</label><select id="terpandu-kurikulum" name="kurikulum">' + opsi(['Kurikulum Merdeka', 'K13']) + '</select></div>' +

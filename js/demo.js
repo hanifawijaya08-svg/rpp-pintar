@@ -37,6 +37,7 @@ var DEMO = (function () {
       return ok(TPL);
     }
     if (aksi === 'kritik.saya') return ok(kritik.slice());
+    if (aksi === 'cp.usulkan' && imporLokal()) return PetaCp.simulasi(d);
     if (aksi === 'dok.buat') {
       var template = TPL.find(function (item) { return item.id === d.templateId; });
       if (!template) return { success: false, message: 'Template tidak tersedia di demo.' };

@@ -34,6 +34,13 @@ textarea{min-height:84px;resize:vertical}
 input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;accent-color:var(--primary);vertical-align:middle}
 .medan{margin-bottom:14px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+.grid2.peta-cp{gap:16px;align-items:start}
+.peta-cp .kartu{margin:0;min-width:0;overflow-wrap:anywhere}
+.peta-cp .peta-daftar{display:grid;gap:12px;margin:12px 0}
+.peta-cp #peta-input{border:0;padding:0;margin:0;min-width:0}
+.peta-cp .peta-tp{border:1px solid var(--garis);border-radius:var(--radius);padding:14px;margin:0;min-width:0}
+.peta-cp .peta-tp legend{font-weight:600;padding:0 6px}
+.peta-cp .baris{flex-wrap:wrap}
 .kartu{background:var(--surface);border:1px solid var(--garis);border-radius:var(--radius-kartu);box-shadow:var(--bayang);padding:24px;margin-bottom:16px}
 .baris{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .baris.antara{justify-content:space-between}

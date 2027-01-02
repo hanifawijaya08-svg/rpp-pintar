@@ -46,6 +46,9 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;accen
 .peta-pustaka li{padding:10px 2px;border-top:1px solid var(--garis);overflow-wrap:anywhere}
 .peta-pustaka li div{min-width:0}
 .peta-pustaka [role=status]:empty{display:none}
+.peta-pustaka .peta-lanjut{margin:12px 0}
+.peta-lanjut p{margin:0}
+.peta-pustaka .peta-lanjut,.peta-cp .peta-tp,.peta-cp #judul-tp{scroll-margin-top:88px}
 .kartu{background:var(--surface);border:1px solid var(--garis);border-radius:var(--radius-kartu);box-shadow:var(--bayang);padding:24px;margin-bottom:16px}
 .baris{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .baris.antara{justify-content:space-between}

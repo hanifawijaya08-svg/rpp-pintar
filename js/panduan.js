@@ -58,7 +58,8 @@ H.panduan = {
       topik('Mulai dari CP: Peta Pembelajaran Saya', [
         'Di <strong>Asisten RPP → Mulai dari CP</strong>, pilih fase dan isi mata pelajaran serta elemen. Tempel teks Capaian Pembelajaran (CP) asli tanpa mengubahnya.',
         'Pilih <strong>Tambah TP Manual</strong> atau <strong>Usulkan TP dengan AI</strong>. Periksa tujuan dan kutipannya, lalu klik <strong>Setujui TP</strong> jika sudah sesuai.',
-        'Klik <strong>Simpan ke Akun</strong> meskipun belum semua TP disetujui. Untuk melanjutkan, kembali ke <strong>Mulai dari CP</strong> dan klik <strong>Buka</strong> pada peta di daftar <strong>Peta Pembelajaran Saya</strong>. Penyimpanan ini tidak otomatis membuat ATP atau Modul Ajar.'
+        'Klik <strong>Simpan ke Akun</strong> meskipun belum semua TP disetujui. Untuk melanjutkan, kembali ke <strong>Mulai dari CP</strong> dan klik <strong>Buka</strong> pada peta di daftar <strong>Peta Pembelajaran Saya</strong>. Penyimpanan ini tidak otomatis membuat ATP atau Modul Ajar.',
+        'Setelah peta dibuka, cek nama peta dan jumlah TP yang disetujui. Klik <strong>Lanjutkan Tinjau TP</strong> untuk langsung menuju TP pertama yang belum disetujui. Jika belum ada TP, pilih <strong>Mulai Susun TP</strong>; jika semua sudah disetujui, pilih <strong>Lihat Semua TP</strong>.'
       ]) +
       topik('Menyusun Modul Ajar Tanpa AI', [
         'Pilih <strong>Susun Manual</strong>, isi data dasar, lalu pilih <strong>Buka Editor</strong> untuk mengisi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',

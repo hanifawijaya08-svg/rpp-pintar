@@ -29,7 +29,7 @@ var PetaCp = (function () {
     var sesi = 'rpp_peta_cp_' + S.me.id;
     function sumberAwal() { return { mapel: S.me.mapel || '', fase: S.me.fase || '', elemen: '', cp: '' }; }
     var sumber = sumberAwal(), daftar = [], peta = [], id = '', versi = 0, kotor = false, konflik = false;
-    var sibuk = false, memuat = false;
+    var sibuk = false, memuat = false, petaDibuka = false;
     try {
       var tersimpan = JSON.parse(sessionStorage.getItem(sesi));
       if (tersimpan && tersimpan.sumber && Array.isArray(tersimpan.daftar)) {
@@ -43,7 +43,10 @@ var PetaCp = (function () {
       (Demo ? ' Penyimpanan demo hanya simulasi di tab ini.' : '') + '</p>' +
       '<section class="kartu peta-pustaka" aria-labelledby="peta-judul-pustaka"><div class="baris antara"><h2 id="peta-judul-pustaka">Peta Pembelajaran Saya</h2>' +
       '<div class="baris"><button class="tombol" type="button" id="peta-muat-ulang">Segarkan Daftar</button><button class="tombol" type="button" id="peta-baru">Buat Peta Baru</button></div></div>' +
-      '<p id="peta-info-pustaka" role="status"></p><ul id="peta-pustaka"></ul></section>' +
+      '<p id="peta-info-pustaka" role="status"></p><p id="peta-pesan-buka" role="status"></p>' +
+      '<div class="baris kotak peta-lanjut" id="peta-lanjut" hidden><p id="peta-ringkas-buka" role="status"></p>' +
+      '<button class="tombol utama" type="button" id="peta-tinjau" aria-describedby="peta-ringkas-buka">Lanjutkan Tinjau TP</button></div>' +
+      '<ul id="peta-pustaka"></ul></section>' +
       '<div class="grid2 peta-cp"><section class="kartu" aria-labelledby="judul-cp"><h2 id="judul-cp">1. Sumber CP dan elemen</h2>' +
       '<p class="redup">Tempel teks CP apa adanya. Untuk sementara, kerjakan satu elemen dalam satu draf. Jangan masukkan data pribadi siswa.</p>' +
       '<form id="peta-sumber"><fieldset id="peta-input"><div class="grid2">' +
@@ -53,7 +56,7 @@ var PetaCp = (function () {
       '<div class="medan"><label for="peta-teks-cp">Teks CP asli</label><textarea id="peta-teks-cp" name="cp" rows="9" minlength="12" maxlength="12000" required></textarea></div>' +
       '<div class="baris"><button class="tombol" type="button" id="peta-contoh">Isi Contoh Latihan</button></div></fieldset></form>' +
       '<p class="kecil redup">Contoh latihan bukan CP resmi.' + (Demo ? ' Usulan AI di demo adalah simulasi dan tidak memakai token.' : '') + '</p></section>' +
-      '<section class="kartu" aria-labelledby="judul-tp"><h2 id="judul-tp">2. Susun dan tinjau TP</h2>' +
+      '<section class="kartu" aria-labelledby="judul-tp"><h2 id="judul-tp" tabindex="-1">2. Susun dan tinjau TP</h2>' +
       '<p class="redup">Tulis sendiri atau minta usulan. Cocokkan kutipan dengan sumber dan periksa apakah setiap tujuan sesuai sebelum menyetujui.</p>' +
       '<div class="baris"><button class="tombol utama" type="button" id="peta-ai">' + (Demo ? 'Coba Simulasi Usulan TP' : 'Usulkan TP dengan AI') + '</button>' +
       '<button class="tombol" type="button" id="peta-manual">Tambah TP Manual</button></div>' +
@@ -64,6 +67,7 @@ var PetaCp = (function () {
     var ai = $('#peta-ai', el), manual = $('#peta-manual', el), input = $('#peta-input', el);
     var tombolSimpan = $('#peta-simpan', el), salin = $('#peta-salin', el), infoSimpan = $('#peta-status-simpan', el);
     var pustaka = $('#peta-pustaka', el), infoPustaka = $('#peta-info-pustaka', el), segarkan = $('#peta-muat-ulang', el), baru = $('#peta-baru', el);
+    var lanjut = $('#peta-lanjut', el), tinjau = $('#peta-tinjau', el), ringkasBuka = $('#peta-ringkas-buka', el), pesanBuka = $('#peta-pesan-buka', el);
 
     function aktif() { return el.isConnected && sesi === 'rpp_peta_cp_' + (S.me && S.me.id); }
     function panggil(aksi, data) { return Promise.resolve().then(function () { return API.panggil(aksi, data); }); }
@@ -78,6 +82,14 @@ var PetaCp = (function () {
     }
     function simpan() { kotor = true; simpanTab(); kontrol(); }
 
+    function fokusKe(target, posisi) {
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: posisi });
+    }
+
+    function tpBelumDisetujui() { return daftar.findIndex(function (tp) { return !tp.disetujui; }); }
+    function hitungTp() { return daftar.filter(function (tp) { return tp.disetujui; }).length + ' dari ' + daftar.length + ' TP disetujui'; }
+
     function kontrol() {
       input.disabled = baru.disabled = sibuk;
       tombolSimpan.disabled = sibuk || konflik || (versi > 0 && !kotor);
@@ -85,6 +97,15 @@ var PetaCp = (function () {
       segarkan.disabled = memuat || sibuk;
       $$('[data-buka-peta]', pustaka).forEach(function (tombol) { tombol.disabled = sibuk; });
       infoSimpan.textContent = konflik ? 'Versi tersimpan sudah berubah.' : kotor || !versi ? 'Belum disimpan' : Demo ? 'Tersimpan di simulasi' : 'Tersimpan di akun';
+      lanjut.hidden = !petaDibuka;
+      tinjau.disabled = sibuk;
+      if (petaDibuka) {
+        var ringkasan = 'Peta dibuka: ' + sumber.mapel + ' · Fase ' + sumber.fase + ' · ' + sumber.elemen + '. ' +
+          (daftar.length ? hitungTp() + '.' : 'Belum ada TP.');
+        if (ringkasBuka.textContent !== ringkasan) ringkasBuka.textContent = ringkasan;
+        var label = !daftar.length ? 'Mulai Susun TP' : tpBelumDisetujui() < 0 ? 'Lihat Semua TP' : 'Lanjutkan Tinjau TP';
+        if (tinjau.textContent !== label) tinjau.textContent = label;
+      }
     }
 
     function gambarPustaka() {
@@ -151,13 +172,13 @@ var PetaCp = (function () {
         cocok(sumber.cp, tp.kutipan) ? 'Kutipan ditemukan di teks CP.' : 'Kutipan belum ditemukan di teks CP.';
     }
     function jumlah() {
-      hitung.textContent = daftar.filter(function (tp) { return tp.disetujui; }).length + ' dari ' + daftar.length + ' TP disetujui' + (daftar.length >= BATAS_TP ? ' · Batas 12 TP per draf.' : '');
+      hitung.textContent = hitungTp() + (daftar.length >= BATAS_TP ? ' · Batas 12 TP per draf.' : '');
       ai.disabled = manual.disabled = sibuk || daftar.length >= BATAS_TP;
       kontrol();
     }
     function gambar() {
       daftarEl.innerHTML = daftar.length ? daftar.map(function (tp, indeks) {
-        return '<fieldset class="peta-tp" data-tp="' + indeks + '"' + (sibuk ? ' disabled' : '') + '><legend>TP ' + (indeks + 1) + '</legend>' +
+        return '<fieldset class="peta-tp" data-tp="' + indeks + '" tabindex="-1"' + (sibuk ? ' disabled' : '') + '><legend>TP ' + (indeks + 1) + '</legend>' +
           '<div class="baris"><span class="badge biru">' + esc(tp.asal) + '</span><span data-status-tp></span></div>' +
           '<div class="medan"><label for="peta-tujuan-' + indeks + '">Tujuan pembelajaran</label><textarea id="peta-tujuan-' + indeks + '" data-tp-isi="tujuan" rows="3" maxlength="600"></textarea></div>' +
           (tp.kompetensi || tp.lingkup ? '<p class="kecil redup">Analisis usulan: ' + esc([tp.kompetensi, tp.lingkup].filter(Boolean).join(' · ')) + '</p>' : '') +
@@ -185,22 +206,37 @@ var PetaCp = (function () {
     segarkan.onclick = muatPustaka;
     tombolSimpan.onclick = function () { simpanAkun(false); };
     salin.onclick = function () { simpanAkun(true); };
+    tinjau.onclick = function () {
+      if (sibuk || !petaDibuka) return;
+      var indeks = tpBelumDisetujui();
+      fokusKe(indeks < 0 ? $('#judul-tp', el) : $('[data-tp="' + indeks + '"]', daftarEl), 'start');
+    };
     baru.onclick = function () {
       if (!gantiPeta()) return;
+      petaDibuka = false; pesanBuka.textContent = '';
       terapkanPeta({ id: '', versi: 0, sumber: sumberAwal(), daftar: [] }, 'Peta baru siap diisi.');
       form.elements.mapel.focus();
     };
     pustaka.onclick = function (ev) {
       var tombol = ev.target.closest('[data-buka-peta]');
       if (!tombol || sibuk || !gantiPeta()) return;
-      sibuk = true; gambar(); infoPustaka.textContent = 'Membuka peta…';
+      var berhasil = false;
+      sibuk = true; gambar(); pesanBuka.textContent = 'Membuka peta…';
       panggil('cp.ambil', { id: tombol.dataset.bukaPeta }).then(function (hasil) {
         if (!aktif()) return;
-        terapkanPeta(hasil, 'Peta tersimpan dibuka. Anda bisa melanjutkan penyuntingan.'); infoPustaka.textContent = '';
-        sibuk = false; gambar(); form.elements.mapel.focus();
+        terapkanPeta(hasil, ''); petaDibuka = berhasil = true; pesanBuka.textContent = '';
       }).catch(function (er) {
-        if (aktif()) infoPustaka.textContent = er.message || 'Peta belum dapat dibuka. Silakan coba lagi.';
-      }).finally(function () { if (sibuk) { sibuk = false; if (aktif()) gambar(); } });
+        if (aktif()) pesanBuka.textContent = er.message || 'Peta belum dapat dibuka. Silakan coba lagi.';
+      }).finally(function () {
+        sibuk = false;
+        if (!aktif()) return;
+        gambar();
+        if (berhasil) {
+          tinjau.focus({ preventScroll: true });
+          lanjut.scrollIntoView({ block: 'nearest' });
+        }
+        else if (tombol.isConnected) tombol.focus();
+      });
     };
     form.oninput = function (ev) {
       var nama = ev.target.name;

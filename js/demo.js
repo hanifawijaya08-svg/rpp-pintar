@@ -28,6 +28,21 @@ var DEMO = (function () {
   }
   var J = { batas: 10, sisa: 10, terpakai: 0 };
   function imporLokal() { return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname); }
+  function petaLokal(aksi, d, ok) {
+    var kunci = 'rpp_simulasi_peta';
+    var peta = JSON.parse(sessionStorage.getItem(kunci) || '[]');
+    var lama = peta.find(function (item) { return item.id === d.id; });
+    function ringkas(item) {
+      return { id: item.id, versi: item.versi, diubah: item.diubah, mapel: item.sumber.mapel, fase: item.sumber.fase, elemen: item.sumber.elemen,
+        jumlahTp: item.daftar.length, disetujui: item.daftar.filter(function (tp) { return tp.disetujui; }).length };
+    }
+    if (aksi === 'cp.daftar') return ok(peta.map(ringkas));
+    if (aksi === 'cp.ambil') return lama ? ok(lama) : { success: false, code: 'PETA_HILANG', message: 'Peta simulasi tidak ditemukan.' };
+    if ((lama ? lama.versi : 0) !== d.versi) return { success: false, code: 'PETA_KONFLIK', message: 'Versi simulasi berubah. Buka peta lagi atau simpan sebagai salinan.' };
+    var baru = Object.assign({}, d, { versi: d.versi + 1, diubah: new Date().toISOString() });
+    sessionStorage.setItem(kunci, JSON.stringify([baru].concat(peta.filter(function (item) { return item.id !== d.id; }))));
+    return ok(ringkas(baru));
+  }
   function jalan(aksi, d) {
     var ok = function (x) { return { success: true, data: x }; };
     if (aksi === 'dok.daftar') return ok(dok.slice());
@@ -38,6 +53,7 @@ var DEMO = (function () {
     }
     if (aksi === 'kritik.saya') return ok(kritik.slice());
     if (aksi === 'cp.usulkan' && imporLokal()) return PetaCp.simulasi(d);
+    if (imporLokal() && ['cp.daftar', 'cp.ambil', 'cp.simpan'].indexOf(aksi) >= 0) return petaLokal(aksi, d, ok);
     if (aksi === 'dok.buat') {
       var template = TPL.find(function (item) { return item.id === d.templateId; });
       if (!template) return { success: false, message: 'Template tidak tersedia di demo.' };

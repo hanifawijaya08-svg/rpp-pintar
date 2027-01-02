@@ -55,6 +55,11 @@ H.panduan = {
         'Baca <strong>Ringkasan Rencana</strong>. Bila perlu, klik <strong>Ubah Rencana</strong> dan isi hanya yang ingin diubah. Contoh: isi <strong>Waktu baru (JP)</strong> dengan 3 untuk mengubah 2 JP menjadi 3 JP. Klik <strong>Perbarui Rencana</strong>.',
         'Periksa ringkasan hasil revisi. Draf baru dibuat setelah Anda menekan <strong>Setuju, Susun Draf</strong>. Tinjau draf di Editor. Untuk topik lain, pilih <strong>Percakapan baru</strong>.'
       ], 'asisten') +
+      topik('Mulai dari CP: Peta Pembelajaran Saya', [
+        'Di <strong>Asisten RPP → Mulai dari CP</strong>, pilih fase dan isi mata pelajaran serta elemen. Tempel teks Capaian Pembelajaran (CP) asli tanpa mengubahnya.',
+        'Pilih <strong>Tambah TP Manual</strong> atau <strong>Usulkan TP dengan AI</strong>. Periksa tujuan dan kutipannya, lalu klik <strong>Setujui TP</strong> jika sudah sesuai.',
+        'Klik <strong>Simpan ke Akun</strong> meskipun belum semua TP disetujui. Untuk melanjutkan, kembali ke <strong>Mulai dari CP</strong> dan klik <strong>Buka</strong> pada peta di daftar <strong>Peta Pembelajaran Saya</strong>. Penyimpanan ini tidak otomatis membuat ATP atau Modul Ajar.'
+      ]) +
       topik('Menyusun Modul Ajar Tanpa AI', [
         'Pilih <strong>Susun Manual</strong>, isi data dasar, lalu pilih <strong>Buka Editor</strong> untuk mengisi bagian modul satu per satu. Di bagian atas aplikasi, gunakan <strong>Gaya Tampilan</strong> untuk memilih <strong>Standar</strong> atau <strong>Klasik</strong>. Pilihan ini berlaku di semua menu dan tersimpan di browser Anda.',
         'Klik <strong>Lihat Petunjuk</strong> di bawah judul bagian. Panduan mengikuti bagian yang sedang dibuka dan kurikulum (Kurikulum Merdeka atau K13). Petunjuk tidak masuk ke naskah atau hasil cetak, dan tidak mengisi bagian wajib.',
